@@ -1,0 +1,14 @@
+# Start Sunwai with one command:  docker compose up
+# Then open http://localhost:3000
+# No keys are needed. The keys below are optional extras and may be left unset.
+services:
+  sunwai:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+    restart: unless-stopped

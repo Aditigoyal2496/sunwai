@@ -1,0 +1,12 @@
+{
+  "name": "sunwai",
+  "version": "0.1.0",
+  "description": "Voice-first helper that makes a farmer's crop insurance claim strong: proof, the 72-hour deadline, and a case file.",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}

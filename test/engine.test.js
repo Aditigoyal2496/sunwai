@@ -1,0 +1,210 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const nlu = require('../src/nlu');
+const engine = require('../src/engine');
+const pages = require('../src/pages');
+
+const NOW = Date.UTC(2026, 10, 27, 4, 30); // 27 Nov 2026, 10:00 am in India
+const HOUR = 3600000;
+const PHOTO = { type: 'photo', image: 'data:image/jpeg;base64,AAAA' };
+const PIN = { type: 'location', lat: 26.9, lng: 75.8 };
+
+function chat(lines, start = NOW) {
+  const s = engine.newSession('t1', start);
+  let last = engine.handle(s, { type: 'start' }, start);
+  for (const line of lines) {
+    const input = typeof line === 'string' ? { type: 'text', text: line, viaVoice: true } : line;
+    last = engine.handle(s, input, start);
+  }
+  return { s, last, text: last.replies.map((r) => r.text).join(' | ') };
+}
+// Everything up to the insurance question, in English, and the proof that follows it.
+const START = ['English', 'Hail flattened half my wheat last night', 'yes'];
+const PROOF = [PHOTO, PHOTO, PIN];
+// Policy number, then who the farmer is, each confirmed by read-back.
+const POLICY = ['457219', 'yes', 'My name is Ramesh, wheat, Jaipur district', 'yes', 'about half the field'];
+const script = (out) => out.replies.find((r) => r.kind === 'script');
+
+test('spoken digits in three languages', () => {
+  assert.equal(nlu.digits('My policy number is 4 5 7, 2 1 9'), '457219');
+  assert.equal(nlu.digits('मेरा नंबर चार पाँच सात दो एक नौ है'), '457219');
+  assert.equal(nlu.digits('माझा नंबर ४५७ २१९ आहे'), '457219');
+  assert.equal(nlu.digits('hello there'), null);
+});
+
+test('vague damage time becomes the earliest likely time', () => {
+  assert.equal((NOW - nlu.damageTime('kal raat ole gire', NOW).at) / HOUR, 16); // 6 pm yesterday
+  assert.equal((NOW - nlu.damageTime('काल रात्री गारपीट झाली', NOW).at) / HOUR, 16);
+  assert.equal((NOW - nlu.damageTime('it hailed last night', NOW).at) / HOUR, 16);
+  assert.equal((NOW - nlu.damageTime('परसों बाढ़ आई', NOW).at) / HOUR, 58); // midnight, two days ago
+  assert.equal((NOW - nlu.damageTime('3 ghante pehle', NOW).at) / HOUR, 3);
+  assert.equal(nlu.damageTime('ole gire', NOW), null);
+});
+
+test('damage types', () => {
+  assert.equal(nlu.damageType('कल रात ओलों से फसल गिर गई'), 'hail');
+  assert.equal(nlu.damageType('khet mein pani bhar gaya'), 'flood');
+  assert.equal(nlu.damageType('कटी हुई फसल पर बारिश हो गई'), 'postharvest');
+  assert.equal(nlu.damageType('sab theek hai'), null);
+  assert.equal(nlu.damageType('बादल फटने से खेत बह गया'), 'cloudburst');
+  assert.equal(nlu.damageType('नीलगाय ने फसल खा ली'), 'animal');
+  assert.equal(nlu.damageType('बिजली गिरने से खेत में आग लग गई'), 'fire');
+  assert.equal(nlu.damageType('cyclone hit my cut paddy'), 'postharvest');
+  // Not claimable by one farmer, so never turned into a claim:
+  assert.equal(nlu.damageType('khet mein aag lag gayi'), null);
+  assert.equal(nlu.damageType('bahut barish hui'), null);
+  assert.equal(nlu.damageType('चूहे खा गए'), null);
+});
+
+test('full flow in Hindi: damage, insurance, policy, proof, call script and case file', () => {
+  const { s, last, text } = chat(['Hindi', 'कल रात ओलों से मेरी आधी गेहूं की फसल गिर गई', 'हाँ']);
+  assert.match(text, /क्या आपने फसल बीमा कराया है/);
+  assert.equal(last.state.hoursLeft, null); // no deadline until we know there is insurance
+  const run = (l) => engine.handle(s, typeof l === 'string' ? { type: 'text', text: l } : l, NOW);
+  assert.match(run('हाँ').replies[0].text, /पॉलिसी नंबर बोलिए.*56 घंटे बचे/);
+  assert.match(run('मेरा पॉलिसी नंबर 4 5 7 2 1 9 है').replies[0].text, /पॉलिसी नंबर 457 219। क्या यह सही है/);
+  assert.match(run('हाँ').replies[0].text, /नाम, फसल और जिला/);
+  assert.match(run('मेरा नाम रमेश है, गेहूं, जयपुर जिला').replies[0].text, /रमेश जी, गेहूं, जयपुर। सब सही है/);
+  assert.match(run('हाँ').replies[0].text, /कितने खेत में नुकसान हुआ/);
+  assert.match(run('करीब आधा खेत').replies[0].text, /2 या 3 फोटो भेज दीजिए/);
+  run(PHOTO); run(PHOTO);
+  const call = run(PIN);
+  assert.match(call.replies.map((r) => r.text).join(' '), /बीमा की रसीद, बैंक पासबुक, और खेत का खसरा नंबर/);
+  assert.equal(script(call).tel, '14447');
+  assert.match(script(call).text, /मेरा नाम रमेश है.*नुकसान वाला हिस्सा: करीब आधा खेत।/);
+  run('मेरा शिकायत नंबर 3 0 2 1 8 8 4 5 है');
+  const end = run('हाँ');
+  assert.equal(s.c.complaintNo, '30218845');
+  assert.equal(end.replies[1].link, '/case/t1');
+  assert.equal(end.state.hoursLeft, null);
+  const html = pages.caseFile(s);
+  assert.match(html, /302 188 45/);
+  assert.match(html, /Within 72 hours<\/dt><dd>hail: <span class="ok">Yes/);
+  assert.match(pages.letter(s, NOW), /शिकायत नंबर 302 188 45/);
+});
+
+test('"my crop is destroyed" as the first message starts from the damage', () => {
+  const { s, text } = chat(['कल रात ओलों से मेरी फसल गिर गई, अब क्या करूं']);
+  assert.equal(s.lang, 'hi');
+  assert.match(text, /कल रात ओले से फसल को नुकसान हुआ/);
+  assert.match(chat(['Marathi', 'काल रात्री गारपिटीने माझं सोयाबीन पडलं']).text, /काल रात्री गारपिटीमुळे पिकाचं नुकसान झालं/);
+});
+
+test('not sure about insurance: asks about a crop loan, then saves proof while they look', () => {
+  assert.match(chat([...START, 'not sure']).text, /crop loan or a Kisan Credit Card.*56 hours left/);
+  assert.match(chat([...START, 'पता नहीं']).text, /Kisan Credit Card/);
+  const loan = chat([...START, 'not sure', 'yes']);
+  assert.match(loan.text, /may be insured.*send 2 or 3 photos/);
+  const waiting = chat([...START, 'not sure', 'yes', ...PROOF]);
+  assert.equal(waiting.s.step, 'policy');
+  assert.match(chat([...START, 'not sure', 'yes', ...PROOF, 'later']).text, /proof is saved/);
+  const found = chat([...START, 'not sure', 'yes', PHOTO, 'I found it, 457219', 'yes', POLICY[2], 'yes', POLICY[4]]);
+  assert.equal(found.s.step, 'photos'); // back to the proof after the number
+});
+
+test('no insurance: still saves a damage record, with no deadline', () => {
+  const mid = chat([...START, 'no']);
+  assert.match(mid.text, /still save a record.*send 2 or 3 photos/);
+  const { s, last, text } = chat([...START, 'no', ...PROOF]);
+  assert.match(text, /no claim to file/);
+  assert.ok(last.replies.some((r) => r.link === '/case/t1'));
+  assert.equal(last.state.hoursLeft, null);
+  assert.match(pages.caseFile(s), /Crop damage record/);
+  const found = engine.handle(s, { type: 'text', text: 'I found it, 457219' }, NOW);
+  assert.match(found.replies[0].text, /Policy number 457 219\. Is this right/);
+  assert.equal(found.state.hoursLeft, 56);
+});
+
+test('who the farmer is: taken from their own words, asking only for what is missing', () => {
+  assert.deepEqual(nlu.details('मैं अदिति हूं और मैं धौलपुर में रहती हूं'), { name: 'अदिति', district: 'धौलपुर' });
+  assert.deepEqual(nlu.details('My name is Kavita, cotton, Wardha district'), { name: 'Kavita', district: 'Wardha', crop: 'cotton' });
+  // Offering details instead of "yes" to the policy read-back is accepted, not rejected.
+  const { s, text } = chat(['Hindi', 'कल रात ओले पड़े', 'हाँ', 'हाँ', '4 5 7 2 1 9', 'मैं अदिति हूं और मैं धौलपुर में रहती हूं']);
+  assert.match(text, /कौन सी फसल थी/);
+  const run = (t) => engine.handle(s, { type: 'text', text: t }, NOW).replies.map((r) => r.text).join(' | ');
+  assert.match(run('सरसों'), /अदिति जी, सरसों, धौलपुर। सब सही है/);
+  assert.match(run('नहीं, जिला भरतपुर है'), /अदिति जी, सरसों, भरतपुर/);
+  assert.match(run('हाँ'), /कितने खेत में नुकसान हुआ/);
+  assert.match(pages.caseFile(s), /<dd>अदिति<\/dd>.*As stated by the farmer/s);
+  // If the all-in-one question fails, Sunwai asks one fact at a time.
+  const slow = chat([...START, 'yes', '998877', 'yes', 'umm okay sure', 'Kavita', 'cotton', 'Wardha']);
+  assert.match(slow.text, /Kavita, cotton, Wardha\. Is that right/);
+});
+
+test('re-asks only the missing or wrong part', () => {
+  assert.match(chat(['English', 'hail destroyed my wheat']).text, /When did it happen/);
+  assert.match(chat(['English', 'hail hit my wheat last night', 'no, the day before yesterday']).text,
+    /hail the day before yesterday damaged your crop/);
+});
+
+test('unclear input is never guessed, and the question is repeated only the second time', () => {
+  const once = chat(['English', 'umm']);
+  assert.equal(once.last.replies.length, 2); // "I heard" and the apology, nothing else
+  assert.match(once.text, /couldn't hear that properly/);
+  assert.equal(once.s.c.incidents.length, 0);
+  assert.match(chat(['English', 'umm', 'what']).text, /tap a button.*what happened to your crop/);
+  assert.match(chat(['English', 'tell me the nearest bank to me']).text, /only help with crop damage/);
+});
+
+test('switches language on request and restarts on reset', () => {
+  const sw = chat(['Hindi', 'Marathi mein bolo']);
+  assert.equal(sw.s.lang, 'mr');
+  assert.match(sw.text, /पिकाला काय झालं/);
+  const re = chat([...START, 'yes', '457219', 'reset']);
+  assert.equal(re.s.step, 'language');
+  assert.equal(re.s.policy, null);
+});
+
+test('past the deadline it says so and still helps report', () => {
+  const { s, text } = chat(['English', 'hail 4 days ago', 'yes', 'yes']);
+  assert.match(text, /72 hours have passed/);
+  [...POLICY, PHOTO, PHOTO, PIN, '30218845', 'yes'].forEach((l) => (
+    engine.handle(s, typeof l === 'string' ? { type: 'text', text: l } : l, NOW)));
+  assert.match(pages.caseFile(s), /Within 72 hours<\/dt><dd>hail: <span class="late">No/);
+});
+
+test('follow-up: status, surveyor visit, and a complaint letter when stuck', () => {
+  const { s } = chat([...START, 'yes', ...POLICY, ...PROOF, '30218845', 'yes']);
+  const say = (text) => engine.handle(s, { type: 'text', text }, NOW + 240 * HOUR).replies.map((r) => r.text).join(' | ');
+  assert.match(say('status'), /reported\. Complaint number 302 188 45/);
+  assert.match(say('the surveyor came today'), /surveyor visited/);
+  assert.match(say('nobody has come yet'), /grievance committee/);
+});
+
+test('the hours left are said once, not on every message', () => {
+  const { s, text } = chat(['English', 'hail last night', 'yes', 'yes']);
+  assert.match(text, /56 hours left/);
+  const photo = engine.handle(s, PHOTO, NOW);
+  assert.doesNotMatch(photo.replies.map((r) => r.text).join(' '), /hours left/);
+  assert.equal(photo.state.hoursLeft, 56); // still shown in the header
+  const later = engine.handle(s, PHOTO, NOW + HOUR);
+  assert.match(later.replies.map((r) => r.text).join(' '), /55 hours left/);
+});
+
+test('damage this claim does not cover: names what is covered, then says so plainly', () => {
+  const first = chat(['Hindi', 'रात में चूहे खा गए']);
+  assert.match(first.text, /ओले, खेत में पानी भरने.*इनमें से क्या हुआ था/);
+  assert.match(chat(['Hindi', 'रात में चूहे खा गए', 'इनमें से कुछ नहीं, चूहे खा गए']).text, /खुद नहीं कर सकते.*14447 पर पूछिए/);
+  assert.match(chat(['English', 'nilgai ate my crop last night', 'yes']).text, /only in some states/);
+  assert.match(chat(['Hindi', 'रात में चूहे खा गए', 'ओले गिरे थे']).text, /ओले से फसल को नुकसान/);
+});
+
+test('two kinds of damage are combined, each with its own 72 hours', () => {
+  const { s, text } = chat(['Hindi', '3 दिन पहले पानी भर गया था', 'हां और थोड़ा सा ओले भी पड़ गए कल रात को']);
+  assert.match(text, /3 दिन पहले पानी भरने से, और कल रात ओले से फसल को नुकसान हुआ/);
+  const run = (l) => engine.handle(s, typeof l === 'string' ? { type: 'text', text: l } : l, NOW);
+  run('हाँ');
+  const insured = run('हाँ');
+  assert.equal(insured.state.hoursLeft, 56); // the hail can still be reported in time
+  assert.match(insured.replies[0].text, /56 घंटे बचे हैं। पुराने नुकसान के 72 घंटे निकल चुके हैं/);
+  ['457219', 'हाँ', 'मेरा नाम रमेश है, गेहूं, जयपुर जिला', 'हाँ', 'पूरा खेत', PHOTO, PHOTO].forEach(run);
+  assert.match(script(run(PIN)).text, /गेहूं की फसल को 24 नवंबर को पानी भरने से और 26 नवंबर को ओले से नुकसान हुआ है/);
+  ['30218845', 'हाँ'].forEach(run);
+  assert.match(pages.caseFile(s), /flooding: <span class="late">No<\/span><br>hail: <span class="ok">Yes/);
+});
+
+test('"no, it was flooding" corrects the cause instead of adding a second one', () => {
+  const { s } = chat(['English', 'hail last night', 'no, the field flooded']);
+  assert.deepEqual(s.c.incidents.map((i) => i.type), ['flood']);
+});
