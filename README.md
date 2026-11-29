@@ -5,9 +5,24 @@
 Built for the Scaler × Wispr Flow "Build for Bharat" hackathon, Round 2.
 Theme: Public infrastructure and civic services.
 
-## The problem
+## Why it is needed
 
-Under PM Fasal Bima Yojana (PMFBY), a farmer whose crop is hit by local damage, such as hail or a flooded field, must report it within 72 hours. Today the farmer calls the helpline (14447) and is left with nothing in hand: no proof of the damage, no record of the call, and no way to chase the claim. Claims fail on a missed deadline or missing proof.
+| | |
+|---|---|
+| **72 hours** | The time a farmer has to report local crop damage, such as hail or a flooded field, under PM Fasal Bima Yojana (PMFBY). Miss it and the claim can be refused. |
+| **About 50 crore** | Farmer applications enrolled in PMFBY over five years, 2020-21 to 2024-25. |
+| **Rs 86,307 crore** | Claims paid to farmers in the same five years. |
+| **Rs 5,405 crore** | Claims still waiting to be paid, as told to the Lok Sabha in July 2025. That is about 6 rupees in every 100 owed. |
+
+The scheme is large and it does pay. But the farmer has to do the hard part alone, at the worst moment: know the 72-hour rule, find the policy number, describe the loss correctly on a helpline call, and keep proof that they reported it. Today that means reading, typing and form-filling. Many of these farmers read very little, and many do not know they are insured at all, because the bank added the insurance to their crop loan.
+
+After the call, the farmer has nothing in hand. If the claim stalls, they cannot show what happened, when they reported it, or what number they were given.
+
+**Sunwai turns all of this into a conversation by voice**, in the farmer's own language, and leaves them with a dated record they own.
+
+One honest note on the numbers: the pending Rs 5,405 crore is not all caused by missed deadlines or missing proof. The government's stated reasons include late subsidy payments by states. Sunwai fixes the part the farmer controls, the deadline and the proof, and helps them chase a claim that is stuck.
+
+Sources: the enrolment, paid and pending figures are from the government's reply in the Lok Sabha on 29 July 2025, as carried in news reports. The 72-hour rule is in the [PIB note on PMFBY guidelines](https://static.pib.gov.in/WriteReadData/userfiles/688.pdf).
 
 ## What Sunwai does
 
