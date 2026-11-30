@@ -58,7 +58,14 @@ function el(tag, cls, text) {
 // Every bubble carries its time, as in any chat app: the proof is in the timestamps.
 const clock = () => new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
 function addBubble(node, mark) {
-  if (!node.classList.contains('note')) node.appendChild(el('span', 'time', `${mark ? `✓ ${mark} · ` : ''}${clock()}`));
+  if (!node.classList.contains('note')) {
+    // Bottom line of the bubble: play button on the left (if any), time on the right.
+    const meta = el('div', 'meta');
+    const play = node.querySelector('.replay');
+    if (play) meta.appendChild(play);
+    meta.appendChild(el('span', 'time', `${mark ? `✓ ${mark} · ` : ''}${clock()}`));
+    node.appendChild(meta);
+  }
   chat.appendChild(node);
   chat.scrollTop = chat.scrollHeight;
   return node;
@@ -99,8 +106,10 @@ function addReply(r) {
     row.appendChild(a);
   }
   if (spoken && r.kind !== 'heard') {
-    const again = el('button', 'replay', ui().again);
+    const again = el('button', 'replay', '▶'); // a small play button, like a voice note
     again.type = 'button';
+    again.title = ui().again;
+    again.setAttribute('aria-label', ui().again);
     again.onclick = () => { hush(); speak(spoken, code); };
     row.appendChild(again);
     speak(spoken, code);

@@ -106,6 +106,7 @@ Voice design choices:
 
 ## Honest limits of this prototype
 
+- On WhatsApp, replies are text only for now. Spoken replies there (Sunwai sending a voice note back) are the first thing to build after this round.
 - The launch channel is WhatsApp. This prototype shows the same conversation in a browser, because it must start without keys. The Twilio webhook is included, but it has been tested only with simulated requests, not on live WhatsApp.
 - The Sarvam AI path is written to their published API but has not been run with a real key.
 - Sunwai has no access to insurer records and does not verify a policy. The number, name, crop and district come from the farmer and are confirmed by read-back; the insurer verifies them on the helpline call. Reading a receipt photo is not built yet.

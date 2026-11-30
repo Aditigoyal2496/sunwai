@@ -104,3 +104,12 @@ button { font: inherit; cursor: pointer; }
 
 /* A link inside a message: plain, underlined, on its own line. */
 .msg a.inline { display: block; margin-top: 6px; color: #0b5cab; text-decoration: underline; font-weight: 600; overflow-wrap: anywhere; }
+
+/* Says who the side panel is for. */
+.guide .for { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #4d3f12; background: #efe3bf; border-radius: 12px; padding: 3px 10px; margin: 0 0 10px; }
+
+/* Bottom line of a bubble: a round play button (hear it again) and the time. */
+.msg .meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.msg .meta .time { margin: 0 0 0 auto; }
+.msg .meta .replay { width: 26px; height: 26px; padding: 0 0 0 2px; border-radius: 50%; border: 0; background: var(--green); color: #fff; font-size: 11px; line-height: 26px; text-align: center; }
+.row:empty { display: none; }

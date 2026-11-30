@@ -102,8 +102,6 @@ ${c.words.map((w) => `<blockquote>${esc(w)}</blockquote>`).join('')}
 ${report}
 <h2>Photos (${c.photos.length})</h2>
 <div class="photos">${photos || '<p>No photos were sent.</p>'}</div>
-<h2>Timeline</h2>
-<ol>${s.events.map((e) => `<li>${esc(time(e.at))}: ${esc(e.what)}</li>`).join('')}</ol>
 <p class="note">Sunwai is not a government service and does not pay claims. This file records what the farmer said and sent, with the time each item was received. Sunwai has not checked these details against insurer or government records.</p>`, share);
 }
 
