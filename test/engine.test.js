@@ -273,3 +273,21 @@ test('real-life replies get a real answer, not a dead end', () => {
   assert.match(paid.text, /वादा कभी नहीं करती/);
   assert.equal(paid.s.c.status, 'reported');
 });
+
+test('English: "last night" means yesterday, and "district Bharatpur" is heard', () => {
+  const H = 3600 * 1000;
+  const evening = Date.UTC(2026, 10, 30, 14, 0); // 30 Nov 2026, 7:30 pm in India
+  const last = nlu.damageTime('Hail last night destroyed my wheat crop', evening);
+  assert.equal(last.dayOffset, 1);
+  assert.equal(Math.round((evening - last.at) / H * 10) / 10, 25.5); // yesterday 6 pm, not today 6 pm
+  assert.equal(nlu.damageTime('it hailed yesterday', evening).dayOffset, 1);
+  assert.equal(nlu.damageTime('hail tonight', evening).dayOffset, 0);
+  const d = nlu.details('My name is Sita Devi, wheat, district Bharatpur');
+  assert.deepEqual([d.name, d.crop, d.district], ['Sita', 'wheat', 'Bharatpur']);
+  assert.equal(nlu.details('my district is Bharatpur').district, 'Bharatpur');
+  assert.equal(nlu.details('I live in Bharatpur district').district, 'Bharatpur');
+  const { s } = chat(['English', 'Hail last night destroyed my wheat crop', 'yes', 'yes', '4 5 7 2 1 9', 'yes',
+    'My name is Sita Devi, wheat, district Bharatpur', 'yes', 'half the field'], evening);
+  assert.equal(s.step, 'photos');
+  assert.equal(s.person.district, 'Bharatpur');
+});

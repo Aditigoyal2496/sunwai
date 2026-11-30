@@ -120,11 +120,11 @@ const PARTS = [
   { key: 'morning', hour: 5, rx: terms(['subah', 'savere', 'morning', 'sakali', 'सुबह', 'सवेरे', 'सकाळ*']) },
   { key: 'afternoon', hour: 12, rx: terms(['dopahar', 'dupari', 'afternoon', 'दोपहर', 'दुपार*']) },
   { key: 'evening', hour: 16, rx: terms(['shaam', 'sham', 'evening', 'sandhyakal*', 'शाम', 'संध्याकाळ*']) },
-  { key: 'night', hour: 18, rx: terms(['raat', 'ratri', 'ratre', 'night', 'रात*']) },
+  { key: 'night', hour: 18, rx: terms(['raat', 'ratri', 'ratre', 'night', 'tonight', 'रात*']) },
 ];
 const NOW_WORDS = terms(['abhi', 'just now', 'right now', 'atta', 'अभी', 'आत्ता', 'आत्ताच']);
 const DAY_BEFORE = terms(['parso', 'parson', 'parva', 'day before yesterday', 'परसों', 'परवा']);
-const YESTERDAY = terms(['kal', 'kaal', 'yesterday', 'कल', 'काल']);
+const YESTERDAY = terms(['kal', 'kaal', 'yesterday', 'last night', 'last evening', 'कल', 'काल']);
 const TODAY = terms(['aaj', 'aj', 'today', 'आज']);
 const HOUR_UNITS = wordSet(['ghante', 'ghanta', 'ghanton', 'hour', 'hours', 'taas', 'tasanpurvi', 'घंटे', 'घंटा', 'घंटों', 'तास', 'तासांपूर्वी']);
 const DAY_UNITS = wordSet(['din', 'day', 'days', 'divas', 'divasanpurvi', 'दिन', 'दिवस', 'दिवसांपूर्वी']);
@@ -165,7 +165,7 @@ const CROPS = ['गेहूं', 'धान', 'चावल', 'सोयाब�
 const NAME_RX = [/मेरा नाम\s+(\S+)/, /माझं नाव\s+(\S+)/, /माझे नाव\s+(\S+)/, /my name is\s+(\S+)/i, /\bi am\s+(\S+)/i,
   /\bi'm\s+(\S+)/i, /मैं\s+(\S+)\s+(?:हूं|हूँ|हू)(?:\s|$|[,।.])/, /मी\s+(\S+)\s+आहे/];
 const DISTRICT_RX = [/(?:जिला|ज़िला|जिल्हा)\s+(\S+)\s+(?:है|आहे)/, /district is\s+(\S+)/i,
-  /([^\s,।]+)\s+(?:जिला|जिले|ज़िला|ज़िले|जिल्हा|जिल्ह्यात|district)/i, /(?:जिला|ज़िला|जिल्हा)\s+(?!है|आहे)([^\s,।.]+)\s*(?:[,।.]|$)/,
+  /([^\s,।]+)\s+(?:जिला|जिले|ज़िला|ज़िले|जिल्हा|जिल्ह्यात|district)/i, /(?:जिला|ज़िला|जिल्हा|district)\s+(?!है|आहे|is\b)([^\s,।.]+)\s*(?:[,।.]|$)/i,
   /(\S+)\s+(?:में|मध्ये)\s+(?:रहत|राहत)/,
   /(\S+)\s+(?:से|का|की)\s+(?:हूं|हूँ)/, /(?:live in|from)\s+([A-Za-z]+)/i];
 const NOT_A_NAME = wordSet(['किसान', 'farmer', 'a', 'शेतकरी', 'यहां', 'here']);
