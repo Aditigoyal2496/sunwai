@@ -1,0 +1,12 @@
+# Optional: hosts the same Docker setup on Render for a public demo link.
+# Not needed to run Sunwai locally. No keys.
+services:
+  - type: web
+    name: sunwai
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "3000"
