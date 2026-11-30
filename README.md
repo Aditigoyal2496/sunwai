@@ -59,6 +59,8 @@ docker compose up
 
 Open **http://localhost:3000**.
 
+**Live demo:** https://sunwai-ll1z.onrender.com/about (the same Docker setup, hosted on Render's free plan; the first open can take up to a minute if it has been idle).
+
 Without Docker, with Node 20 or newer: `node server.js`. There are no packages to install.
 
 ## Try it
