@@ -139,7 +139,7 @@ function document(req, res, url) {
 }
 
 function staticFile(req, res, url) {
-  const pretty = { '/': 'index.html', '/about': 'about.html' };
+  const pretty = { '/': 'home.html', '/about': 'home.html', '/demo': 'index.html' };
   const name = pretty[url.pathname] || path.basename(url.pathname);
   const file = path.join(PUBLIC_DIR, name);
   if (!TYPES[path.extname(file)] || !fs.existsSync(file)) return send(res, 404, 'Not found', 'text/plain; charset=utf-8');

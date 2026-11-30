@@ -10,30 +10,6 @@
 </head>
 <body>
   <div class="layout">
-    <aside class="guide" id="guide">
-      <p class="for">Guide for reviewers</p>
-      <h1>Sunwai <span>सुनवाई</span></h1>
-      <p class="lead">A voice-first helper that makes a farmer's crop insurance claim strong. It never fails on a missed deadline or missing proof.</p>
-
-      <h2>Try the flow by voice</h2>
-      <ol>
-        <li>Choose a language: Hindi, Marathi or English.</li>
-        <li>Say what happened to the crop, and when.</li>
-        <li>Answer "do you have crop insurance?": yes, no, or not sure. Each answer has its own path.</li>
-        <li>Say a policy number (any number works, for example <b>457219</b>), then your name, crop and district. Sunwai then tells you the hours left to report.</li>
-        <li>Send photos and a location pin.</li>
-        <li>Get the script for helpline 14447, then say the complaint number.</li>
-        <li>Open the one-page case file.</li>
-      </ol>
-      <p>Tap the mic and speak. No mic? Tap a <b>sample voice note</b> under the chat, or type. Say <b>reset</b> to start again.</p>
-
-      <h2>What is switched on</h2>
-      <ul class="features" id="features"><li>Loading…</li></ul>
-      <p class="small">This prototype shows the conversation in a browser. The launch channel is WhatsApp, with the same conversation.</p>
-      <p class="small">Sunwai is not a government service. It does not pay claims. Demo data only: do not enter real policy details.</p>
-      <button class="close-guide" id="closeGuide" type="button">Back to chat</button>
-    </aside>
-
     <main class="phone">
       <header class="bar">
         <div class="avatar" aria-hidden="true">सु</div>
@@ -44,9 +20,9 @@
         <button class="icon" id="mute" type="button" aria-pressed="false" title="Turn Sunwai's voice off or on">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
-        <button class="icon guide-btn" id="openGuide" type="button" title="About this prototype">
+        <a class="icon" href="/" title="About Sunwai" aria-label="About Sunwai">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-        </button>
+        </a>
       </header>
 
       <section class="chat" id="chat" aria-live="polite"></section>

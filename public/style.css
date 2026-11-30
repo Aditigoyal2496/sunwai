@@ -15,7 +15,7 @@ html, body { height: 100%; margin: 0; }
 body {
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans Devanagari", sans-serif;
   color: var(--ink);
-  background: #e7dfcb;
+  background: #0b1711;
 }
 button { font: inherit; cursor: pointer; }
 
@@ -49,7 +49,7 @@ button { font: inherit; cursor: pointer; }
 .who { flex: 1; min-width: 0; line-height: 1.2; }
 .who strong { display: block; font-size: 17px; }
 .who span { font-size: 12px; opacity: 0.85; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.icon { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: inherit; display: grid; place-items: center; flex: none; }
+.icon { text-decoration: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: inherit; display: grid; place-items: center; flex: none; }
 .icon svg, .mic svg { width: 24px; height: 24px; fill: currentColor; }
 .icon:hover { background: rgba(127, 127, 127, 0.18); }
 #mute[aria-pressed="true"] .waves { display: none; }

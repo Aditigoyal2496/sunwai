@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sunwai: every farmer deserves a hearing</title>
+  <meta name="description" content="Sunwai is a voice-first helper that makes a farmer's crop insurance claim strong: proof, the 72-hour deadline, and a case file.">
+  <link rel="icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --night: #0b1711;      /* a field after dark */
+      --soil: #12241b;
+      --furrow: #1d3529;
+      --paddy: #2f8f63;
+      --wheat: #f3ecdc;
+      --sage: #9fb3a6;
+      --gold: #e6b34a;
+      --mine: #dcefcd;
+      --paper: #fffdf8;
+      --ink: #1c2a22;
+      --display: "Tiro Devanagari Hindi", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      --body: "Hind", system-ui, -apple-system, "Segoe UI", "Noto Sans Devanagari", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--night); color: var(--wheat); font: 18px/1.55 var(--body); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+
+    /* Top bar */
+    .top { position: sticky; top: 0; z-index: 10; background: rgba(11, 23, 17, 0.86); backdrop-filter: blur(10px); border-bottom: 1px solid var(--furrow); }
+    .top .wrap { display: flex; align-items: center; gap: 28px; height: 68px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--display); font-size: 26px; margin-right: auto; }
+    .brand img { width: 30px; height: 30px; }
+    .brand span { color: var(--sage); font-size: 20px; }
+    .top nav { display: flex; gap: 26px; }
+    .top nav a { text-decoration: none; color: var(--sage); font-size: 16px; }
+    .top nav a:hover { color: var(--wheat); }
+    .btn { display: inline-block; text-decoration: none; font-weight: 600; font-size: 17px; padding: 11px 22px; border-radius: 10px; background: var(--wheat); color: var(--ink); border: 1px solid var(--wheat); }
+    .btn:hover { background: #fff; }
+    .btn.quiet { background: transparent; color: var(--wheat); border-color: #3a5547; }
+    .btn.quiet:hover { background: var(--soil); }
+
+    /* Hero: the headline, with the farmer's own sentences around it */
+    .hero { position: relative; min-height: min(calc(100vh - 68px), 860px); display: grid; place-items: center; overflow: hidden; padding: 72px 0; }
+    .hero .core { position: relative; z-index: 2; text-align: center; max-width: 780px; padding: 0 24px; }
+    .hero h1 { font-family: var(--display); font-weight: 400; font-size: clamp(46px, 7.4vw, 108px); line-height: 1.02; letter-spacing: -0.015em; margin: 0; text-wrap: balance; }
+    .hero .sub { font-size: clamp(19px, 1.9vw, 24px); color: var(--sage); margin: 26px auto 34px; max-width: 610px; text-wrap: pretty; }
+    .hero .acts { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .said { position: absolute; z-index: 1; max-width: 270px; animation: drift 9s ease-in-out infinite alternate; }
+    .said p { margin: 0; padding: 11px 15px; border-radius: 16px; font-size: 17px; line-height: 1.4; }
+    .said.farmer p { background: #1f3a2c; color: var(--mine); border-bottom-right-radius: 4px; }
+    .said.sunwai p { background: var(--soil); border: 1px solid var(--furrow); color: var(--wheat); border-bottom-left-radius: 4px; }
+    .said small { display: block; margin-top: 7px; font-size: 14px; color: #6f8578; }
+    .said.farmer small { text-align: right; }
+    .s1 { left: 5%; top: 12%; }  .s2 { left: 9%; top: 43%; animation-delay: -3s; }  .s3 { left: 4%; bottom: 10%; animation-delay: -6s; }
+    .s4 { right: 6%; top: 15%; animation-delay: -2s; }  .s5 { right: 3%; top: 48%; animation-delay: -5s; }  .s6 { right: 9%; bottom: 9%; animation-delay: -7s; }
+    .dim { opacity: 0.55; }
+    @keyframes drift { from { transform: translateY(-7px); } to { transform: translateY(7px); } }
+    @media (prefers-reduced-motion: reduce) { .said { animation: none; } html { scroll-behavior: auto; } }
+
+    section { padding: 104px 0; border-top: 1px solid var(--furrow); }
+    h2 { font-family: var(--display); font-weight: 400; font-size: clamp(34px, 4.2vw, 56px); line-height: 1.08; letter-spacing: -0.01em; margin: 0 0 22px; max-width: 18ch; text-wrap: balance; }
+    .lede { font-size: 21px; color: var(--sage); max-width: 62ch; margin: 0 0 14px; text-wrap: pretty; }
+    .fine { font-size: 15px; color: #7f9588; max-width: 78ch; }
+    .fine a { color: var(--sage); }
+
+    /* The 72 hours, drawn to scale */
+    .clock { margin: 56px 0 18px; }
+    .track { position: relative; height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--paddy) 0, var(--gold) 62%, #b5482a 100%); }
+    .track i { position: absolute; left: 1.2%; top: -9px; width: 3px; height: 32px; background: var(--wheat); border-radius: 2px; }
+    .ends { display: flex; justify-content: space-between; margin-top: 16px; font-size: 16px; color: var(--sage); gap: 16px; }
+    .ends b { display: block; color: var(--wheat); font-family: var(--display); font-weight: 400; font-size: 24px; }
+    .ends div:last-child { text-align: right; }
+    .marker { margin: 0 0 14px 1.2%; padding-left: 14px; border-left: 3px solid var(--wheat); font-size: 16px; color: var(--wheat); }
+
+    .figures { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 64px; }
+    .figures div { padding: 4px 28px; border-left: 1px solid var(--furrow); }
+    .figures div:first-child { padding-left: 0; border-left: 0; }
+    .figures b { display: block; font-family: var(--display); font-weight: 400; font-size: clamp(28px, 2.7vw, 38px); line-height: 1.15; color: var(--gold); white-space: nowrap; }
+    .figures span { font-size: 16px; color: var(--sage); }
+
+    /* How a hearing goes */
+    .how { display: grid; grid-template-columns: 1fr 380px; gap: 72px; align-items: start; }
+    .steps { list-style: none; counter-reset: s; margin: 30px 0 0; padding: 0; }
+    .steps li { counter-increment: s; position: relative; padding: 20px 0 20px 58px; border-top: 1px solid var(--furrow); }
+    .steps li::before { content: counter(s); position: absolute; left: 0; top: 16px; font-family: var(--display); font-size: 32px; color: var(--gold); }
+    .steps b { display: block; font-weight: 600; font-size: 19px; }
+    .steps span { color: var(--sage); font-size: 17px; }
+    .phone { background: #f3ecdc; color: var(--ink); border-radius: 26px; overflow: hidden; border: 6px solid #22382d; font-size: 15px; line-height: 1.4; position: sticky; top: 96px; }
+    .phone header { background: #1f5f43; color: #fff; padding: 12px 14px; display: flex; gap: 10px; align-items: center; }
+    .phone header i { width: 34px; height: 34px; border-radius: 50%; background: #e0a62b; color: #1c2a22; display: grid; place-items: center; font-style: normal; font-weight: 600; }
+    .phone header b { display: block; font-size: 15px; } .phone header span { font-size: 11px; opacity: 0.85; }
+    .phone .talk { padding: 14px 12px 18px; display: flex; flex-direction: column; gap: 7px; }
+    .phone p { margin: 0; padding: 8px 11px; border-radius: 12px; max-width: 86%; background: var(--paper); }
+    .phone p.me { align-self: flex-end; background: var(--mine); }
+    .phone p em { display: block; font-style: normal; font-size: 11px; color: #5c6a61; }
+    .phone p u { text-decoration: none; background: #f7e4b3; border-radius: 4px; padding: 0 3px; }
+
+    /* What she keeps */
+    .keeps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 64px; margin-top: 36px; }
+    .keeps div { padding: 22px 0; border-top: 1px solid var(--furrow); }
+    .keeps b { display: block; font-size: 19px; font-weight: 600; margin-bottom: 4px; }
+    .keeps span { color: var(--sage); font-size: 17px; }
+
+    /* Try it */
+    .try { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; }
+    .try ul { padding-left: 20px; margin: 18px 0 28px; color: var(--sage); }
+    .try li { margin-bottom: 8px; } .try li b { color: var(--wheat); font-weight: 600; }
+    .try .switches { list-style: none; padding: 0; margin: 14px 0 0; }
+    .switches li { padding: 14px 0; border-top: 1px solid var(--furrow); font-size: 16px; color: var(--wheat); }
+    .switches small { display: block; font-size: 14px; margin-top: 2px; }
+    .switches .on { color: #7fd0a4; } .switches .off { color: #e0a08a; }
+    h3 { font-family: var(--display); font-weight: 400; font-size: 28px; margin: 0; }
+
+    .plain { background: var(--soil); border-top: 1px solid var(--furrow); }
+    .plain p { font-family: var(--display); font-size: clamp(24px, 2.6vw, 34px); line-height: 1.3; max-width: 30ch; margin: 0 0 20px; text-wrap: balance; }
+    footer { padding: 34px 0 48px; border-top: 1px solid var(--furrow); font-size: 15px; color: #7f9588; }
+    footer a { color: var(--sage); }
+
+    @media (max-width: 1180px) { .s2, .s5 { display: none; } .said { max-width: 220px; } }
+    @media (max-width: 900px) {
+      .said { display: none; }
+      .top nav { display: none; }
+      .hero { min-height: 0; padding: 84px 0 92px; }
+      section { padding: 72px 0; }
+      .how, .try { grid-template-columns: 1fr; gap: 44px; }
+      .phone { position: static; max-width: 380px; }
+      .figures { grid-template-columns: 1fr; gap: 26px; } .figures div { padding: 0; border: 0; }
+      .keeps { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="icon.svg" alt="">Sunwai <span lang="hi">सुनवाई</span></a>
+      <nav aria-label="On this page">
+        <a href="#why">Why</a>
+        <a href="#how">How it works</a>
+        <a href="#keeps">What she keeps</a>
+        <a href="#try">Try it</a>
+      </nav>
+      <a class="btn" href="/demo">Open the demo</a>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="said farmer s1" lang="hi" aria-hidden="true"><p>कल रात ओले पड़े, गेहूं की फसल खराब हो गई</p><small>A farmer, speaking</small></div>
+    <div class="said sunwai s2 dim" lang="hi" aria-hidden="true"><p>पॉलिसी नंबर 457 219। क्या यह सही है?</p><small>Sunwai reads it back</small></div>
+    <div class="said farmer s3 dim" lang="mr" aria-hidden="true"><p>काल रात्री गारपीट झाली, अर्धं शेत गेलं</p><small>In Marathi</small></div>
+    <div class="said sunwai s4" lang="hi" aria-hidden="true"><p>रिपोर्ट करने के लिए अभी करीब 47 घंटे बचे हैं।</p><small>Sunwai counts the hours left</small></div>
+    <div class="said farmer s5 dim" aria-hidden="true"><p>They gave me a complaint number. 3 0 2 1 8 8 4 5.</p><small>In English</small></div>
+    <div class="said sunwai s6 dim" lang="hi" aria-hidden="true"><p>समय पर रिपोर्ट हो गई। आपकी केस फाइल तैयार है।</p><small>Reported in time, case file ready</small></div>
+
+    <div class="core">
+      <h1>Every farmer deserves a hearing</h1>
+      <p class="sub">Sunwai means "a hearing". A farmer whose crop is damaged speaks in their own language, and leaves with an insurance claim reported in time and proof they own.</p>
+      <div class="acts">
+        <a class="btn" href="/demo">Open the demo</a>
+        <a class="btn quiet" href="#how">See how it works</a>
+      </div>
+    </div>
+  </div>
+
+  <section id="why">
+    <div class="wrap">
+      <h2>Seventy-two hours, and the farmer is alone</h2>
+      <p class="lede">Under PM Fasal Bima Yojana, the government's crop insurance scheme, a farmer has 72 hours to report local damage such as hail or a flooded field. Miss it and the claim can be refused.</p>
+      <p class="lede">In those hours the farmer must know the rule, find a policy number, describe the loss correctly on a helpline call, and keep proof of all of it. Many read very little. Many do not know they are insured at all, because the bank added the insurance to their crop loan.</p>
+
+      <div class="clock" role="img" aria-label="A 72-hour bar. One conversation with Sunwai sits at the very start; the rest of the bar runs out to the point where the window closes.">
+        <p class="marker">One conversation with Sunwai, while the damage is fresh</p>
+        <div class="track"><i></i></div>
+        <div class="ends">
+          <div><b>Hail falls</b>the clock starts</div>
+          <div><b>72 hours</b>the window closes</div>
+        </div>
+      </div>
+
+      <div class="figures">
+        <div><b>About 50 crore</b><span>farmer applications enrolled in the scheme over five years, 2020-21 to 2024-25</span></div>
+        <div><b>Rs 86,307 crore</b><span>in claims paid to farmers in the same five years</span></div>
+        <div><b>Rs 5,405 crore</b><span>in claims still waiting to be paid, as told to the Lok Sabha in July 2025</span></div>
+      </div>
+      <p class="fine" style="margin-top:34px">The pending amount is not all caused by missed deadlines or missing proof; the government's stated reasons include late subsidy payments by states. Sunwai fixes the part the farmer controls. Figures are from the government's reply in the Lok Sabha on 29 July 2025, as carried in news reports. The 72-hour rule is in the <a href="https://static.pib.gov.in/WriteReadData/userfiles/688.pdf">PIB note on the scheme's guidelines</a>.</p>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap how">
+      <div>
+        <h2>The farmer speaks. Sunwai does the rest.</h2>
+        <p class="lede">No reading, no typing, no forms. Hindi, Marathi and English today; the conversation is the same in every language, so the next one needs a native speaker, not new engineering.</p>
+        <ol class="steps">
+          <li><b>Hears what happened, and when</b><span>Then repeats it back, so a mistake is caught at once. Nothing is saved before the farmer says yes.</span></li>
+          <li><b>Finds out if they are insured</b><span>Takes the policy number, name, crop and district by voice, and says how many hours are left to report.</span></li>
+          <li><b>Collects the proof</b><span>Photos of the field and a location pin, each saved with the time.</span></li>
+          <li><b>Prepares the helpline call</b><span>The exact words to say on 14447, a button to call, and a place to keep the complaint number.</span></li>
+          <li><b>Stays with the claim</b><span>Tracks what happens next, and writes a complaint letter to the district committee if nobody comes.</span></li>
+        </ol>
+      </div>
+      <div class="phone" lang="hi" aria-label="A sample of the conversation in Hindi">
+        <header><i>सु</i><div><b>Sunwai · सुनवाई</b><span>फसल नुकसान में मदद · सरकारी सेवा नहीं</span></div></header>
+        <div class="talk">
+          <p>बताइए, फसल को क्या हुआ, और कब हुआ?</p>
+          <p class="me"><em>मैंने सुना</em>कल रात ओले पड़े और गेहूं की फसल खराब हो गई</p>
+          <p>अच्छा, तो कल रात ओले से फसल को नुकसान हुआ। मैंने ठीक समझा?</p>
+          <p class="me"><em>मैंने सुना</em>हाँ</p>
+          <p>पॉलिसी नंबर 457 219। क्या यह सही है?</p>
+          <p class="me"><em>मैंने सुना</em>हाँ</p>
+          <p>रिपोर्ट करने के लिए अभी <u>करीब 47 घंटे</u> बचे हैं।</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="keeps">
+    <div class="wrap">
+      <h2>After the call, she is no longer empty-handed</h2>
+      <p class="lede">Today a farmer hangs up the helpline with nothing to show. If the claim stalls, they cannot prove what happened, when they reported it, or what number they were given.</p>
+      <div class="keeps">
+        <div><b>A one-page case file</b><span>What happened, when and where, the photos, the complaint number, and proof it was reported in time. Print it or send it on WhatsApp.</span></div>
+        <div><b>A record that waits for her</b><span>Close the page and come back hours later: the case, the photos and the file are still there.</span></div>
+        <div><b>The way to the official route</b><span>Links to the government's Crop Insurance app and website, with the case file ready beside her.</span></div>
+        <div><b>A letter when the claim is stuck</b><span>If no surveyor comes, Sunwai drafts the complaint to the district grievance committee.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="try">
+    <div class="wrap try">
+      <div>
+        <h2>Try it yourself</h2>
+        <ul>
+          <li><b>Tap the mic and speak</b>, in Chrome, Edge or Safari. Allow the microphone when asked.</li>
+          <li><b>No microphone?</b> Tap a sample voice note under the chat, or type.</li>
+          <li><b>Any policy number works</b>, for example 457219. This is demo data only; do not enter real policy details.</li>
+          <li>Say <b>reset</b> to start a new case, and <b>status</b> to check the claim.</li>
+        </ul>
+        <a class="btn" href="/demo">Open the demo</a>
+      </div>
+      <div>
+        <h3>What is switched on</h3>
+        <ul class="switches" id="features"><li>The core conversation<small class="on">On, no key needed</small></li></ul>
+        <p class="fine" style="margin-top:16px">The whole flow runs with one command and no keys. The launch channel is WhatsApp; this prototype shows the same conversation in a browser.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="plain">
+    <div class="wrap">
+      <p>Sunwai is not a government service. It does not pay claims, and it never promises money.</p>
+      <p class="fine">It helps a farmer report in time and keep proof. The insurer still verifies the policy and surveys the field.</p>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">Built by Aditi Goyal for the Scaler × Wispr Flow "Build for Bharat" hackathon, Round 2. Theme: public infrastructure and civic services. Code on <a href="https://github.com/Aditigoyal2496/sunwai">GitHub</a>.</div>
+  </footer>
+
+  <script>
+    // Show which optional, key-gated features are on. The page reads fine if this fails.
+    fetch('/api/config').then((r) => r.json()).then(({ features }) => {
+      const list = document.getElementById('features');
+      list.textContent = '';
+      features.forEach((f) => {
+        const li = document.createElement('li');
+        li.textContent = f.name;
+        const tag = document.createElement('small');
+        tag.className = f.set ? 'on' : 'off';
+        tag.textContent = f.set ? (f.id === 'core' ? 'On, no key needed' : 'On') : 'Key not set: ' + f.needs;
+        li.appendChild(tag);
+        list.appendChild(li);
+      });
+    }).catch(() => {});
+  </script>
+</body>
+</html>

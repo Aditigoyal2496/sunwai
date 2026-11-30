@@ -311,30 +311,19 @@ $('composer').onsubmit = (e) => {
   sendText(text, false);
 };
 
-// ---------- Header buttons and the guide ----------
+// ---------- Header buttons ----------
 $('mute').onclick = () => {
   muted = !muted;
   $('mute').setAttribute('aria-pressed', String(muted));
   if (muted) hush();
 };
-$('openGuide').onclick = () => $('guide').classList.add('open');
-$('closeGuide').onclick = () => $('guide').classList.remove('open');
 
+// Which optional, key-gated features are switched on. The list itself is shown on the home page.
 async function showFeatures() {
-  const list = $('features');
   try {
     const { features } = await (await fetch('/api/config')).json();
     useSarvam = features.some((f) => f.id === 'sarvam' && f.set);
-    list.textContent = '';
-    features.forEach((f) => {
-      const li = el('li', '', f.name);
-      li.appendChild(document.createElement('br'));
-      li.appendChild(el('span', `tag ${f.set ? 'on' : 'off'}`, f.set ? (f.id === 'core' ? 'On · no key needed' : 'On') : `Key not set · ${f.needs}`));
-      list.appendChild(li);
-    });
-  } catch (err) {
-    list.textContent = 'Could not load the feature list.';
-  }
+  } catch (err) { /* browser speech recognition is used */ }
 }
 
 async function start() {

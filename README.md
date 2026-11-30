@@ -57,9 +57,9 @@ cd sunwai
 docker compose up
 ```
 
-Open **http://localhost:3000**.
+Open **http://localhost:3000** and press **Open the demo**. The first page explains Sunwai; the conversation itself is at **http://localhost:3000/demo**.
 
-**Live demo:** https://sunwai-ll1z.onrender.com/about (the same Docker setup, hosted on Render's free plan; the first open can take up to a minute if it has been idle).
+**Live demo:** https://sunwai-ll1z.onrender.com (the same Docker setup, hosted on Render's free plan; the first open can take up to a minute if it has been idle).
 
 Without Docker, with Node 20 or newer: `node server.js`. There are no packages to install.
 
@@ -92,7 +92,7 @@ To use one, copy `.env.example` to `.env`, fill it in, and run `docker compose u
 | `src/messages.js` | Everything Sunwai says, in English, Hindi and Marathi |
 | `src/pages.js` | The case file and the complaint letter |
 | `src/optional.js` | The optional, key-gated features |
-| `public/` | The chat screen: mic, voice replies, photos, location |
+| `public/` | The home page (`home.html`) and the chat screen (`index.html`, served at `/demo`): mic, voice replies, photos, location |
 | `test/` | Tests for the flow. Run with `node --test` |
 
 Voice design choices:
