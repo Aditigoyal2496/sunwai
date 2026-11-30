@@ -325,6 +325,8 @@ const bare = short && !Object.keys(got).length && !nlu.yesNo(text) ? text.replac
     // The helpline officer asks for this, so it goes into the call script.
     area(text) {
       if (nlu.tokens(text).length < 2 && nlu.yesNo(text)) return unclear();
+      // "I already called, my complaint number is 30218845": not an area. Say when that number will be taken.
+      if ((nlu.digits(text) || '').length >= 6 || /complaint|शिकायत|तक्रार/i.test(text)) return say('areaFirst');
       s.c.area = text.replace(/[.।!?]+$/g, '').trim();
       log('Farmer stated the damaged area');
       return afterInsurance();

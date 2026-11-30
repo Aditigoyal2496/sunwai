@@ -169,6 +169,12 @@ const DISTRICT_RX = [/(?:जिला|ज़िला|जिल्हा)\s+(\S+
   /(\S+)\s+(?:में|मध्ये)\s+(?:रहत|राहत)/,
   /(\S+)\s+(?:से|का|की)\s+(?:हूं|हूँ)/, /(?:live in|from)\s+([A-Za-z]+)/i];
 const NOT_A_NAME = wordSet(['किसान', 'farmer', 'a', 'शेतकरी', 'यहां', 'here']);
+// Words that show a sentence is more than a bare list of name, crop, district.
+const LIST_FILLER = wordSet(['is', 'are', 'was', 'my', 'the', 'a', 'an', 'and', 'of', 'in', 'on', 'at', 'i', 'we', 'crop', 'crops', 'field',
+  'name', 'district', 'grow', 'from', 'got', 'has', 'have', 'half', 'all', 'whole', 'some', 'damaged', 'destroyed', 'ruined', 'hail',
+  'rain', 'flood', 'last', 'night', 'today', 'yesterday', 'की', 'का', 'के', 'है', 'हैं', 'था', 'थी', 'फसल', 'खेत', 'में', 'मेरा', 'मेरी',
+  'और', 'जिला', 'नाम', 'हो', 'गई', 'गया', 'खराब', 'आधा', 'पूरा', 'कल', 'आज', 'रात', 'ओले', 'आहे', 'पीक', 'माझं', 'माझे', 'आणि', 'शेत',
+  'जिल्हा', 'नाव', 'झालं', 'झाला', 'अर्धं', 'काल']);
 function details(text) {
   const raw = String(text || '');
   const clean = (v) => v.replace(/[,.।!?]+$/g, '');
@@ -181,6 +187,17 @@ function details(text) {
   const toks = tokens(raw);
   const crop = CROPS.find((c) => toks.includes(norm(c)));
   if (crop) out.crop = crop;
+  // A plain list, with or without commas: "Ramesh Patil, wheat, Nashik".
+  // What comes before the crop is the name, what comes after is the district.
+  if (crop && !out.name && !out.district) {
+    const words = raw.split(/[\s,।.!?]+/).filter(Boolean);
+    const at = words.findIndex((w) => norm(w) === norm(crop));
+    const before = words.slice(0, at);
+    const after = words.slice(at + 1);
+    const plain = (list) => list.length >= 1 && list.length <= 3 && !yesNo(list.join(' '))
+      && list.every((w) => !LIST_FILLER.has(norm(w)) && numOf(norm(w)) === null);
+    if (at > 0 && plain(before) && plain(after)) { out.name = before.join(' '); out.district = after.join(' '); }
+  }
   return out;
 }
 

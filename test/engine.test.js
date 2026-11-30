@@ -291,3 +291,31 @@ test('English: "last night" means yesterday, and "district Bharatpur" is heard',
   assert.equal(s.step, 'photos');
   assert.equal(s.person.district, 'Bharatpur');
 });
+
+test('a plain list "name, crop, district" is understood, with or without commas', () => {
+  const list = (t) => { const d = nlu.details(t); return [d.name, d.crop, d.district]; };
+  assert.deepEqual(list('Ramesh Patil, wheat, Nashik'), ['Ramesh Patil', 'wheat', 'Nashik']);
+  assert.deepEqual(list('Ramesh Patil wheat Nashik'), ['Ramesh Patil', 'wheat', 'Nashik']);
+  assert.deepEqual(list('सीता देवी, गेहूं, भरतपुर'), ['सीता देवी', 'गेहूं', 'भरतपुर']);
+  assert.deepEqual(list('कविता कापूस वर्धा'), ['कविता', 'कापूस', 'वर्धा']);
+  // Ordinary sentences are not mistaken for a list.
+  assert.deepEqual(list('गेहूं की फसल है'), [undefined, 'गेहूं', undefined]);
+  assert.deepEqual(list('my wheat crop'), [undefined, 'wheat', undefined]);
+  assert.deepEqual(list('yes wheat'), [undefined, 'wheat', undefined]);
+  assert.deepEqual(list('मेरा नाम सीता देवी है, गेहूं की फसल है, जिला भरतपुर'), ['सीता', 'गेहूं', 'भरतपुर']);
+  const { s } = chat(['English', 'hail last night', 'yes', 'yes', '457219', 'yes', 'Ramesh Patil, wheat, Nashik']);
+  assert.equal(s.step, 'details_confirm');
+  assert.deepEqual(s.person, { name: 'Ramesh Patil', crop: 'wheat', district: 'Nashik' });
+});
+
+test('a complaint number given at the area question is not saved as the area', () => {
+  const upTo = ['English', 'hail last night', 'yes', 'yes', '457219', 'yes', 'Ramesh Patil, wheat, Nashik', 'yes'];
+  const early = chat([...upTo, 'I already called, my complaint number is 30218845']);
+  assert.equal(early.s.step, 'area');
+  assert.equal(early.s.c.area, null);
+  assert.match(early.text, /complaint number in a moment/);
+  const then = chat([...upTo, 'I already called, my complaint number is 30218845', 'two bigha']);
+  assert.equal(then.s.c.area, 'two bigha');
+  assert.equal(then.s.step, 'photos');
+  assert.equal(chat([...upTo, 'half the field']).s.step, 'photos');
+});
