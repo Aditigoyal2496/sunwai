@@ -165,7 +165,8 @@ const CROPS = ['गेहूं', 'धान', 'चावल', 'सोयाब�
 const NAME_RX = [/मेरा नाम\s+(\S+)/, /माझं नाव\s+(\S+)/, /माझे नाव\s+(\S+)/, /my name is\s+(\S+)/i, /\bi am\s+(\S+)/i,
   /\bi'm\s+(\S+)/i, /मैं\s+(\S+)\s+(?:हूं|हूँ|हू)(?:\s|$|[,।.])/, /मी\s+(\S+)\s+आहे/];
 const DISTRICT_RX = [/(?:जिला|ज़िला|जिल्हा)\s+(\S+)\s+(?:है|आहे)/, /district is\s+(\S+)/i,
-  /([^\s,।]+)\s+(?:जिला|जिले|ज़िला|ज़िले|जिल्हा|जिल्ह्यात|district)/i, /(\S+)\s+(?:में|मध्ये)\s+(?:रहत|राहत)/,
+  /([^\s,।]+)\s+(?:जिला|जिले|ज़िला|ज़िले|जिल्हा|जिल्ह्यात|district)/i, /(?:जिला|ज़िला|जिल्हा)\s+(?!है|आहे)([^\s,।.]+)\s*(?:[,।.]|$)/,
+  /(\S+)\s+(?:में|मध्ये)\s+(?:रहत|राहत)/,
   /(\S+)\s+(?:से|का|की)\s+(?:हूं|हूँ)/, /(?:live in|from)\s+([A-Za-z]+)/i];
 const NOT_A_NAME = wordSet(['किसान', 'farmer', 'a', 'शेतकरी', 'यहां', 'here']);
 function details(text) {
@@ -183,10 +184,27 @@ function details(text) {
   return out;
 }
 
+// "मेरी फोटो दिखाओ", "where is my file": a thing saved, plus asking for it back.
+const SAVED = terms(['photo*', 'file', 'record', 'proof', 'फोटो', 'फाइल', 'रिकॉर्ड', 'सबूत', 'पुरावा']);
+const WANT = terms(['show', 'give', 'see', 'where', 'my', 'send', 'मेरी', 'मेरा', 'मेरे', 'दिखा*', 'चाहिए', 'कहां', 'वापस', 'देखन*',
+  'माझ*', 'दाखव*', 'पाहिजे', 'हव*', 'कुठे', 'परत', 'dikha*', 'chahiye', 'kahan', 'meri', 'mera']);
+const wantsFile = (text) => has(text, SAVED) && has(text, WANT);
+
 const simple = (list) => { const rx = terms(list); return (text) => has(text, rx); };
 
 module.exports = {
-  norm, tokens, digits, details, yesNo, languageName, guessLanguage, damageType, damageTime,
+  norm, tokens, digits, details, yesNo, wantsFile,
+  mentionsRain: (text) => has(text, RAIN),
+  // Real-life replies that are not an answer to the question, but must not hit a dead end.
+  mentionsBank: simple(['bank*', 'loan', 'kcc', 'karz', 'karj', 'credit card', 'बैंक*', 'लोन', 'केसीसी', 'कर्ज*', 'ऋण', 'क्रेडिट कार्ड', 'बँक*']),
+  callFailed: simple(['nahi laga', 'nahi lag raha', 'not connect*', 'busy', 'no answer', 'did not connect', 'didn t connect', 'cut off',
+    'नहीं लगा', 'नहीं लग रहा', 'नहीं लगता', 'व्यस्त', 'बिजी', 'नहीं उठा*', 'कट गया', 'लागला नाही', 'लागत नाही', 'उचलला नाही']),
+  noNumberGiven: simple(['no number', 'didn t give', 'did not give', 'not given', 'नंबर नहीं दिया', 'नंबर नहीं मिला', 'नंबर नहीं बताया',
+    'नंबर दिला नाही', 'क्रमांक दिला नाही', 'नंबर मिळाला नाही', 'number nahi diya', 'number nahi mila']),
+  asksWhenPaid: simple(['when will', 'how long', 'how many days', 'kab mil*', 'kab aayega', 'kitne din', 'कब मिल*', 'कब आएगा', 'कब तक', 'कितने दिन',
+    'कधी मिळ*', 'किती दिवस', 'कधी येणार']),
+  mentionsPhoto: simple(['photo*', 'फोटो']),
+  mentionsCutCrop: (text) => has(text, CUT_CROP), languageName, guessLanguage, damageType, damageTime,
   isReset: simple(['reset', 'restart', 'रीसेट', 'फिर से शुरू', 'पुन्हा सुरू']),
   isStatus: simple(['status', 'स्टेटस', 'स्थिति', 'स्थिती']),
   isDone: simple(['done', 'bas', 'enough', 'finished', 'ho gaya', 'zala', 'zale', 'बस', 'हो गया', 'झाल*']),

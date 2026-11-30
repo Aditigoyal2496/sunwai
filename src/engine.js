@@ -42,12 +42,25 @@ function hoursEach(s, now) {
   return s.c.incidents.map((i) => Math.floor((i.when.at + WINDOW_HOURS * nlu.H - now) / nlu.H));
 }
 
+// Official places, both opened and checked on 30 Nov 2026.
+const PMFBY_SITE = 'https://pmfby.gov.in/';
+const PMFBY_APP = 'https://play.google.com/store/apps/details?id=in.farmguide.farmerapp.central';
+
 function handle(s, input, now = Date.now()) {
   const out = [];
+  let fresh = false;
   const t = () => M[s.lang || 'en'];
   const push = (m, extra) => out.push(Object.assign({}, typeof m === 'string' ? { text: m } : m, extra));
   const say = (key, ...args) => push(t()[key](...args));
   const log = (what) => s.events.push({ at: now, what });
+  // A link belongs to the message it is about, as in any chat: it is added to the reply
+  // just said, not sent as a separate bubble.
+  const linkTo = (key, url) => {
+    if (!out.length) push({ text: '', speak: '' });
+    const last = out[out.length - 1];
+    last.links = (last.links || []).concat({ text: t()[key](), url });
+  };
+  const caseLink = () => linkTo(s.insured === 'no' ? 'recordLink' : 'caseLink', `/case/${s.id}`);
   const go = (step) => { s.step = step; s.fails = 0; };
   const longNumber = (text) => { const d = nlu.digits(text); return d && d.length >= 4 ? d : null; };
 
@@ -58,6 +71,7 @@ function handle(s, input, now = Date.now()) {
       case 'language': return say('askLanguage');
       case 'damage': return say('askDamage');
       case 'damage_confirm': return say('damageReadback', damagePhrase(s.lang, c.incidents));
+      case 'rain_confirm': return say('rainNote');
       case 'photos': return say('askPhotos');
       case 'location': return say('askLocation');
       case 'insurance': return say('askInsurance');
@@ -97,6 +111,15 @@ function handle(s, input, now = Date.now()) {
     const last = list[list.length - 1];
     const same = type && list.find((i) => i.type === type);
     s.c.words.push(text);
+    // "It also rained today", after damage we already understood: rain alone is not a claim of
+    // its own, so keep the first report as it is, note the rain in the farmer's words, and ask
+    // whether it flooded the field or soaked a cut crop (those are covered).
+    if (!type && !correcting && nlu.mentionsRain(text) && list.length && list.every((i) => i.type && i.when)) {
+      s.rainWhen = when || last.when;
+      go('rain_confirm'); // one clear yes/no question; the earlier read-back is not repeated
+      ask();
+      return true;
+    }
     if (same) {
       if (when) same.when = when; // same damage again: only the time can change
     } else if (type && last && (!last.type || correcting)) {
@@ -146,7 +169,7 @@ function handle(s, input, now = Date.now()) {
     if (s.insured === 'no') {
       go('done');
       say('noInsurance');
-      push({ text: t().recordLink(), speak: '' }, { link: `/case/${s.id}` });
+      caseLink();
       return ask();
     }
     if (s.policy && s.detailsOk) return sendCallScript();
@@ -158,14 +181,25 @@ function handle(s, input, now = Date.now()) {
     afterInsurance();
   }
 
+  function damageConfirmed(quiet) {
+    s.c.damageAt = Math.min(...s.c.incidents.map((i) => i.when.at));
+    s.c.savedAt = now;
+    log('Damage report saved');
+    go('insurance');
+    if (!quiet) say('proofSaved');
+    if (s.c.incidents.some((i) => i.type === 'animal')) say('animalNote');
+    return ask();
+  }
+
   const steps = {
     language(text) {
       const named = nlu.languageName(text);
       const lang = named || (nlu.tokens(text).length >= 3 ? nlu.guessLanguage(text) : null);
-      if (!lang) return unclear();
+      if (!lang) { s.fails += 1; return say('askLanguage'); }
       s.lang = lang;
       go('damage');
       say('langSet');
+      say('intro'); // who Sunwai is, now in the farmer's own language
       // "My crop is destroyed, what do I do?" as the very first message: start from there.
       if (!named && takeDamage(text)) return null;
       return ask();
@@ -186,18 +220,31 @@ function handle(s, input, now = Date.now()) {
         return say('askDamageAgain');
       }
       if (answer !== 'yes') return unclear();
-      s.c.damageAt = Math.min(...s.c.incidents.map((i) => i.when.at));
-      s.c.savedAt = now;
-      log('Damage report saved');
-      go('insurance');
-      say('proofSaved');
-      if (s.c.incidents.some((i) => i.type === 'animal')) say('animalNote');
-      return ask();
+      return damageConfirmed();
+    },
+    // Asked after "it also rained": did the rain flood the field or soak a cut crop?
+    rain_confirm(text) {
+      const answer = nlu.yesNo(text);
+      if (answer === 'no') {
+        // Nothing more to add. The farmer saw the read-back and added to it, so it stands.
+        say('rainNo', damagePhrase(s.lang, s.c.incidents));
+        return damageConfirmed(true);
+      }
+      const type = nlu.damageType(text) || (nlu.mentionsCutCrop(text) ? 'postharvest' : null);
+      if (type) {
+        s.c.words.push(text);
+        if (!s.c.incidents.some((i) => i.type === type)) s.c.incidents.push({ type, when: nlu.damageTime(text, now) || s.rainWhen });
+        go('damage_confirm');
+        return ask(); // a new read-back, now with both kinds of damage
+      }
+      if (answer === 'yes') return say('rainWhich');
+      return unclear();
     },
     photos(text) {
       const number = longNumber(text);
       if (number) return takePolicy(number); // the farmer found the policy number meanwhile
       if (nlu.isDone(text) || nlu.isSkip(text) || nlu.yesNo(text) === 'no') { go('location'); return ask(); }
+      if (nlu.mentionsPhoto(text)) return say('photoNotYet', s.c.photos.length); // "फोटो भेज दी" but nothing arrived
       return unclear();
     },
     location(text) {
@@ -213,12 +260,14 @@ function handle(s, input, now = Date.now()) {
       const answer = nlu.yesNo(text);
       if (answer === 'yes') { s.insured = 'yes'; go('policy'); return ask(); }
       if (answer === 'no') return noInsurance();
+      // "शायद बैंक वालों ने करवाया था", "केसीसी है": that is the crop-loan case, already answered.
+      if (nlu.mentionsBank(text)) { s.insured = 'unsure'; return steps.loan('yes'); }
       return unclear();
     },
     // Many farmers are insured through their crop loan and do not know it.
     loan(text) {
       const answer = nlu.isUnsure(text) ? null : nlu.yesNo(text);
-      if (answer === 'yes') { log('Farmer has a crop loan: may be insured through the bank'); say('loanYes'); return afterInsurance(); }
+      if (answer === 'yes') { log('Farmer has a crop loan: may be insured through the bank'); push(`${t().loanYes()} ${t().findPolicy()}`); linkTo('siteLink', PMFBY_SITE); return afterInsurance(); }
       if (answer === 'no') return noInsurance();
       return unclear();
     },
@@ -247,7 +296,10 @@ function handle(s, input, now = Date.now()) {
       const got = nlu.details(text);
       const short = nlu.tokens(text).length <= 4;
       // A bare answer to a single question ("धौलपुर") is that one fact.
-      if (s.asking && !got[s.asking] && short) got[s.asking] = text.replace(/[,.।!?]+$/g, '').trim();
+const bare = short && !Object.keys(got).length && !nlu.yesNo(text) ? text.replace(/[,.।!?]+$/g, '').trim() : null;
+      if (bare && s.asking) got[s.asking] = bare;
+      // "सीता देवी" as the whole answer to "name, crop and district": it is the name, the first thing asked.
+      else if (bare && !s.oneByOne && !s.person.name) { got.name = bare; s.oneByOne = true; }
       if (!Object.keys(got).length) {
         if (s.oneByOne) return unclear();
         s.oneByOne = true; // the all-in-one question did not work: ask one fact at a time
@@ -279,6 +331,10 @@ function handle(s, input, now = Date.now()) {
     },
     complaint(text) {
       const number = longNumber(text);
+      // The call does not always go to plan. Each of these gets a real answer, not "I didn't understand".
+      if (!number && nlu.noNumberGiven(text)) return say('askForNumber');
+      if (!number && nlu.callFailed(text)) { say('callRetry'); return linkTo('appLink', PMFBY_APP); }
+      if (!number && nlu.isSkip(text)) return say('complaintLater');
       if (!number) return unclear();
       s.c.pendingNo = number;
       go('complaint_confirm');
@@ -295,7 +351,11 @@ function handle(s, input, now = Date.now()) {
       log(`Reported on helpline 14447, complaint number ${s.c.complaintNo}`);
       go('done');
       say('caseReady', inTime);
-      push({ text: t().caseLink(), speak: '' }, { link: `/case/${s.id}` });
+      caseLink();
+      // Close the loop: hand the farmer to the official places, with the file ready.
+      say('alsoReport');
+      linkTo('appLink', PMFBY_APP);
+      linkTo('siteLink', PMFBY_SITE);
       return ask();
     },
     // Sunwai cannot see the insurer's systems, so it asks the farmer and keeps the status.
@@ -314,8 +374,9 @@ function handle(s, input, now = Date.now()) {
         s.c.letterAt = now;
         log('Complaint letter drafted for the district grievance committee');
         say('letterReady');
-        return push({ text: t().letterLink(), speak: '' }, { link: `/letter/${s.id}` });
+        return linkTo('letterLink', `/letter/${s.id}`);
       }
+      if (nlu.asksWhenPaid(text)) return say('whenPaid');
       if (nlu.saysPaid(text)) return update('paid', 'Farmer says the claim was paid');
       if (nlu.saysDecided(text)) return update('decided', 'Farmer says the claim was decided');
       if (nlu.saysSurveyor(text)) return update('surveyor', 'Farmer says the surveyor visited');
@@ -325,6 +386,10 @@ function handle(s, input, now = Date.now()) {
 
   if (input.type === 'start') {
     say('greeting');
+  } else if (input.type === 'resume') {
+    // The farmer came back later: nothing is lost. Give the file again and carry on.
+    if (!s.lang) say('greeting');
+    else { say('welcomeBack'); if (s.c.damageAt) caseLink(); ask(); }
   } else if (input.type === 'photo') {
     if (s.step === 'policy' || s.step === 'policy_confirm') {
       say('receiptNotBuilt');
@@ -356,12 +421,15 @@ function handle(s, input, now = Date.now()) {
       unclear();
     } else if (nlu.isReset(text)) {
       Object.assign(s, newSession(s.id, now));
-      say('resetDone');
+      fresh = true; // a clean start: the screen clears, no "starting again" message
       say('greeting');
     } else if (switchTo && switchTo !== s.lang) {
       s.lang = switchTo; // "Marathi mein bolo": switch at once and repeat the question
       say('langSet');
       ask();
+    } else if (s.lang && nlu.wantsFile(text) && s.step !== 'photos') {
+      // "मेरी फोटो दिखाओ", two hours or two weeks later.
+      if (s.c.damageAt) { say('fileHere', s.c.photos.length); caseLink(); } else { say('nothingSaved'); }
     } else if (s.lang && nlu.isStatus(text)) {
       say('status', s.c.status, s.c.complaintNo);
     } else {
@@ -382,7 +450,7 @@ function handle(s, input, now = Date.now()) {
     if (last.speak !== undefined) last.speak += ` ${tail}`;
   }
   const chipStep = s.step === 'done' && s.insured === 'no' ? 'done_uninsured' : s.step;
-  return { replies: out, chips: chipsFor(s.lang, chipStep), state: { lang: s.lang, step: s.step, hoursLeft: left } };
+  return { replies: out, chips: chipsFor(s.lang, chipStep), state: { lang: s.lang, step: s.step, hoursLeft: left, fresh } };
 }
 
 module.exports = { newSession, handle, hoursLeft, farmer, WINDOW_HOURS };

@@ -49,8 +49,6 @@ button { font: inherit; cursor: pointer; }
 .who { flex: 1; min-width: 0; line-height: 1.2; }
 .who strong { display: block; font-size: 17px; }
 .who span { font-size: 12px; opacity: 0.85; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.countdown { background: var(--gold); color: #2b2005; font-weight: 700; font-size: 13px; padding: 4px 10px; border-radius: 14px; white-space: nowrap; }
-.countdown.late { background: var(--rust); color: #fff; }
 .icon { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: inherit; display: grid; place-items: center; flex: none; }
 .icon svg, .mic svg { width: 24px; height: 24px; fill: currentColor; }
 .icon:hover { background: rgba(127, 127, 127, 0.18); }
@@ -96,3 +94,13 @@ button { font: inherit; cursor: pointer; }
   .guide-btn, .close-guide { display: grid; }
   .close-guide { margin-top: 16px; border: 0; border-radius: 20px; background: var(--green); color: #fff; padding: 10px 20px; font-weight: 600; }
 }
+
+/* The first screen: three large language buttons. */
+#chips.big .chip { font-size: 18px; padding: 12px 22px; border-radius: 26px; }
+
+/* The time on each bubble; a sent photo also shows a "saved" tick. */
+.msg .time { display: block; text-align: right; font-size: 11px; color: var(--muted); margin-top: 3px; white-space: nowrap; }
+.msg.me .time { color: #3d6b4f; }
+
+/* A link inside a message: plain, underlined, on its own line. */
+.msg a.inline { display: block; margin-top: 6px; color: #0b5cab; text-decoration: underline; font-weight: 600; overflow-wrap: anywhere; }

@@ -4,6 +4,8 @@ WORKDIR /app
 COPY package.json server.js ./
 COPY src ./src
 COPY public ./public
+# Conversations are saved here, so they survive a restart.
+RUN mkdir -p /app/data && chown node:node /app/data
 ENV NODE_ENV=production PORT=3000
 EXPOSE 3000
 USER node

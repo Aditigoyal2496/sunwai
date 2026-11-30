@@ -14,7 +14,17 @@ let muted = false;
 let unlocked = false; // browsers only allow speech after the first tap
 const waiting = [];
 
+// The fixed labels on the screen follow the chosen language.
+const UI = {
+  en: { sub: 'Crop damage helper · not a government service', tap: 'Tap the mic and speak', listening: 'Listening… tap the mic to stop', again: 'Play again', call: 'Call', heard: 'I heard', saved: 'Saved' },
+  hi: { sub: 'फसल नुकसान में मदद · सरकारी सेवा नहीं', tap: 'माइक दबाकर बोलिए', listening: 'सुन रही हूँ… रोकने के लिए माइक दबाइए', again: 'फिर से सुनिए', call: 'कॉल कीजिए', heard: 'मैंने सुना', saved: 'सेव हो गई' },
+  mr: { sub: 'पीक नुकसानीत मदत · सरकारी सेवा नाही', tap: 'माइक दाबून बोला', listening: 'ऐकते आहे… थांबवायला माइक दाबा', again: 'पुन्हा ऐका', call: 'कॉल करा', heard: 'मी ऐकलं', saved: 'सेव्ह झाला' },
+};
+const ui = () => UI[lang] || UI.en;
+
 // ---------- Sunwai's voice ----------
+// The name is Hindi (सुनवाई). An English voice reads "Sunwai" as "sun-way", so spell it by sound.
+const sayName = (text, code) => text.replace(/Sunwai/g, code.startsWith('en') ? 'Soonvaayee' : 'सुनवाई');
 function pickVoice(code) {
   const voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
   return voices.find((v) => v.lang.replace('_', '-') === code)
@@ -24,7 +34,7 @@ function pickVoice(code) {
 function speak(text, code) {
   if (muted || !text || !window.speechSynthesis) return;
   if (!unlocked) { waiting.push([text, code]); return; }
-  const u = new SpeechSynthesisUtterance(text);
+  const u = new SpeechSynthesisUtterance(sayName(text, code));
   const voice = pickVoice(code);
   u.lang = voice ? voice.lang : code;
   if (voice) u.voice = voice;
@@ -45,7 +55,10 @@ function el(tag, cls, text) {
   if (text) node.textContent = text;
   return node;
 }
-function addBubble(node) {
+// Every bubble carries its time, as in any chat app: the proof is in the timestamps.
+const clock = () => new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+function addBubble(node, mark) {
+  if (!node.classList.contains('note')) node.appendChild(el('span', 'time', `${mark ? `✓ ${mark} · ` : ''}${clock()}`));
   chat.appendChild(node);
   chat.scrollTop = chat.scrollHeight;
   return node;
@@ -54,7 +67,7 @@ const note = (text) => addBubble(el('div', 'msg note', text));
 
 function addMine({ text, viaVoice, image }) {
   const b = el('div', 'msg me');
-  if (viaVoice) b.appendChild(el('span', 'voice', 'Voice note'));
+  if (viaVoice) b.appendChild(el('span', 'voice', ui().heard)); // the farmer's own bubble is the "I heard" check
   if (image) {
     const img = el('img');
     img.src = image;
@@ -63,28 +76,30 @@ function addMine({ text, viaVoice, image }) {
   } else {
     b.appendChild(document.createTextNode(text));
   }
-  addBubble(b);
+  addBubble(b, image ? ui().saved : '');
 }
 
 function addReply(r) {
-  const b = el('div', `msg bot ${r.kind || ''}`.trim(), r.link ? '' : r.text);
-  const spoken = r.speak !== undefined ? r.speak : r.text;
-  const code = VOICE_LANG[lang] || 'en-IN';
-  const row = el('div', 'row');
-  if (r.link) {
-    const a = el('a', 'action', r.text);
-    a.href = r.link;
+  if (r.kind === 'heard') return; // already shown in the farmer's bubble; WhatsApp still sends it as text
+  const b = el('div', `msg bot ${r.kind || ''}`.trim(), r.text);
+  // Links sit inside the message they belong to, as plain tappable links.
+  (r.links || []).forEach((l) => {
+    const a = el('a', 'inline', l.text);
+    a.href = l.url;
     a.target = '_blank';
     a.rel = 'noopener';
-    row.appendChild(a);
-  }
+    b.appendChild(a);
+  });
+  const spoken = r.speak !== undefined ? r.speak : r.text;
+  const code = VOICE_LANG[r.voice || lang] || 'en-IN';
+  const row = el('div', 'row');
   if (r.tel) {
-    const a = el('a', 'action', `Call ${r.tel}`);
+    const a = el('a', 'action', `${ui().call} ${r.tel}`);
     a.href = `tel:${r.tel}`;
     row.appendChild(a);
   }
   if (spoken && r.kind !== 'heard') {
-    const again = el('button', 'replay', 'Play again');
+    const again = el('button', 'replay', ui().again);
     again.type = 'button';
     again.onclick = () => { hush(); speak(spoken, code); };
     row.appendChild(again);
@@ -97,6 +112,7 @@ function addReply(r) {
 function showChips(chips) {
   const box = $('chips');
   box.textContent = '';
+  box.classList.toggle('big', !lang); // the language choice is the first tap: make it easy to hit
   chips.forEach((c) => {
     const btn = el('button', c.sample ? 'chip sample' : 'chip', c.sample ? `“${c.label}”` : c.label);
     btn.type = 'button';
@@ -111,10 +127,8 @@ function showChips(chips) {
 
 function showState(state) {
   lang = state.lang;
-  const pill = $('countdown');
-  pill.hidden = state.hoursLeft === null;
-  pill.classList.toggle('late', state.hoursLeft !== null && state.hoursLeft <= 0);
-  if (state.hoursLeft !== null) pill.textContent = state.hoursLeft > 0 ? `${state.hoursLeft} h left` : '72 h passed';
+  $('sub').textContent = ui().sub;
+  if (!mic.classList.contains('listening')) textBox.placeholder = ui().tap;
 }
 
 // ---------- Talking to the server ----------
@@ -129,6 +143,7 @@ async function exchange(input) {
   try {
     const data = await post('/api/message', Object.assign({ id: sessionId }, input));
     showState(data.state);
+    if (data.state.fresh) chat.textContent = ''; // reset: start with a clean screen
     data.replies.forEach(addReply);
     showChips(data.chips);
   } catch (err) {
@@ -211,7 +226,7 @@ let recorder = null;
 
 function setListening(on) {
   mic.classList.toggle('listening', on);
-  textBox.placeholder = on ? 'Listening… tap the mic to stop' : 'Tap the mic and speak';
+  textBox.placeholder = on ? ui().listening : ui().tap;
 }
 
 // No key: the browser's own speech recognition (Chrome, Edge, Safari).
@@ -317,8 +332,11 @@ async function start() {
   showFeatures();
   if (window.speechSynthesis) speechSynthesis.getVoices(); // ask early; voices load in the background
   try {
-    const data = await post('/api/session', {});
+    let saved = null;
+    try { saved = localStorage.getItem('sunwai-id'); } catch (err) { /* private window */ }
+    const data = await post('/api/session', saved ? { id: saved } : {});
     sessionId = data.id;
+    try { localStorage.setItem('sunwai-id', sessionId); } catch (err) { /* private window */ }
     showState(data.state);
     data.replies.forEach(addReply);
     showChips(data.chips);

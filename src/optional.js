@@ -63,8 +63,8 @@ const xml = (v) => String(v).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&l
 // The engine's replies as a Twilio reply document, one WhatsApp message per reply.
 function twiml(replies, baseUrl) {
   const messages = replies.map((r) => {
-    const link = r.link ? `\n${baseUrl}${r.link}` : '';
-    return `<Message>${xml(r.text + link)}</Message>`;
+    const links = (r.links || []).map((l) => `\n${l.text}: ${l.url.startsWith('/') ? baseUrl : ''}${l.url}`).join('');
+    return `<Message>${xml(r.text + links)}</Message>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?><Response>${messages.join('')}</Response>`;
 }

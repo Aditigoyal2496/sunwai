@@ -8,7 +8,7 @@ const { H } = require('./nlu');
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (ch) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
-function page(title, lang, body) {
+function page(title, lang, body, share = '') {
   return `<!doctype html>
 <html lang="${esc(lang)}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,9 +26,11 @@ function page(title, lang, body) {
   .note { font-size: 13px; color: #5c6a61; margin-top: 24px; }
   ol { padding-left: 20px; margin: 0; } p { margin: 0 0 12px; }
   button { font: inherit; padding: 8px 16px; border: 0; border-radius: 20px; background: #1f5f43; color: #fff; cursor: pointer; margin-bottom: 16px; }
-  @media print { body { background: #fff; padding: 0; } main { border: 0; padding: 0; } button { display: none; } }
+  a.share { display: inline-block; padding: 8px 16px; border-radius: 20px; background: #128c4a; color: #fff; text-decoration: none; margin: 0 0 16px 8px; }
+  @media print { body { background: #fff; padding: 0; } main { border: 0; padding: 0; } button, a.share { display: none; } }
 </style></head><body><main>
 <button onclick="window.print()">Save as PDF / Print</button>
+${share}
 ${body}
 </main></body></html>`;
 }
@@ -73,6 +75,14 @@ function caseFile(s) {
 </dl>` : `<h2>Next step</h2>
 <p>There is no insurance claim to file. Keep this record: it can help when asking local officials for relief.</p>`;
   const title = insured ? 'Crop loss case file' : 'Crop damage record';
+  // A short text summary the farmer can forward on WhatsApp: to family, the bank, a service centre.
+  const lines = [`${title} (prepared with Sunwai)`];
+  if (f) lines.push(`Farmer: ${f.name}`, `Policy number: ${f.policy}`, `Crop: ${f.crop}, district: ${f.district}`);
+  damages.forEach((d) => lines.push(`Damage: ${d.name}, ${time(d.at)}`));
+  if (c.area) lines.push(`Area affected: ${c.area}`);
+  if (c.reportedAt) lines.push(`Reported on 14447: ${time(c.reportedAt)}`, `Complaint number: ${c.complaintNo}`);
+  lines.push(`Photos saved: ${c.photos.length}${c.location ? `, location: ${loc}` : ''}`);
+  const share = `<a class="share" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}">Send summary on WhatsApp</a>`;
   return page(`Sunwai: ${title}`, 'en', `
 <h1>${title}</h1>
 <p>Prepared by Sunwai for the farmer.${insured ? ' PM Fasal Bima Yojana (PMFBY), local damage report.' : ''}</p>
@@ -94,7 +104,7 @@ ${report}
 <div class="photos">${photos || '<p>No photos were sent.</p>'}</div>
 <h2>Timeline</h2>
 <ol>${s.events.map((e) => `<li>${esc(time(e.at))}: ${esc(e.what)}</li>`).join('')}</ol>
-<p class="note">Sunwai is not a government service and does not pay claims. This file records what the farmer said and sent, with the time each item was received. Sunwai has not checked these details against insurer or government records.</p>`);
+<p class="note">Sunwai is not a government service and does not pay claims. This file records what the farmer said and sent, with the time each item was received. Sunwai has not checked these details against insurer or government records.</p>`, share);
 }
 
 const LETTER = {

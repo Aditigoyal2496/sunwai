@@ -11,4 +11,9 @@ services:
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
       PUBLIC_URL: ${PUBLIC_URL:-}
+    volumes:
+      - sunwai-data:/app/data
     restart: unless-stopped
+
+volumes:
+  sunwai-data:

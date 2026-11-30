@@ -31,7 +31,7 @@ The farmer speaks. Sunwai does the rest:
 1. Asks which language: Hindi, Marathi or English.
 2. Hears what happened and when.
 3. Asks "do you have crop insurance?" Many farmers are insured through a crop loan and do not know it.
-   - **Yes:** takes the policy number, name, crop and district by voice, reads them back, and shows the **hours left** to report.
+   - **Yes:** takes the policy number, name, crop and district by voice, reads them back, and says the **hours left** to report.
    - **Not sure:** asks about a crop loan, says how to find the policy number, and saves the proof meanwhile.
    - **No:** there is no claim to file, but Sunwai still saves a dated damage record to keep.
 4. Saves photos and a location pin, each with the time.
@@ -40,7 +40,12 @@ The farmer speaks. Sunwai does the rest:
 7. Produces a **one-page case file** (print or save as PDF).
 8. Tracks the status, and drafts a complaint letter to the district grievance committee if the claim is stuck.
 
+9. Points the farmer to the official Crop Insurance app and PMFBY website, with the case file ready, and offers a "Send summary on WhatsApp" button.
+10. **Remembers the farmer.** Close the page and come back hours later: the case, the photos and the file are still there. Say "मेरी फोटो दिखाओ" to get them back.
+
 Sunwai is not a government service. It does not pay claims. It helps make the claim strong.
+
+**Languages:** three today (Hindi, Marathi, English). Each language is one block of sentences and word lists in `src/messages.js` and `src/nlu.js`; the conversation logic is shared. Adding the next regional language needs a native speaker, not new engineering.
 
 ## Start it
 
@@ -61,7 +66,7 @@ Without Docker, with Node 20 or newer: `node server.js`. There are no packages t
 - Tap the mic and speak. Voice input uses the browser's own speech recognition, so use **Chrome, Edge or Safari**.
 - No microphone? Tap a **sample voice note** under the chat, or type.
 - Any policy number works, for example **457219**. Sunwai then asks for your name, crop and district by voice, and asks again only for what is missing.
-- Say or type **reset** to start again, and **status** to check the claim.
+- Say or type **reset** to start a new case, and **status** to check the claim. Reloading the page does not start again: Sunwai brings you back to your case.
 - Things to try: answer "no" to a read-back, say "Marathi mein bolo" mid-way, or stay silent after tapping the mic.
 
 ## Keys
@@ -79,7 +84,7 @@ To use one, copy `.env.example` to `.env`, fill it in, and run `docker compose u
 
 | File | What it does |
 |---|---|
-| `server.js` | Small Node server: serves the chat screen, the message API, the case file and the letter |
+| `server.js` | Small Node server: serves the chat screen, the message API, the case file and the letter, and saves conversations to a file |
 | `src/engine.js` | The conversation, step by step, and the 72-hour sum |
 | `src/nlu.js` | Rule-based understanding: spoken digits, damage type, damage time, yes or no, in three languages |
 | `src/messages.js` | Everything Sunwai says, in English, Hindi and Marathi |
@@ -90,7 +95,10 @@ To use one, copy `.env.example` to `.env`, fill it in, and run `docker compose u
 
 Voice design choices:
 
-- After every voice note, Sunwai replies "I heard:" with the words, so mistakes are caught early.
+- Every voice note is shown back to the farmer as text under "I heard" (मैंने सुना), so mistakes are caught early.
+- The first screen asks the language in all three languages and stays silent; Sunwai introduces itself, aloud, only in the language chosen.
+- A question still on screen is not repeated. "It also rained today" gets one clear follow-up question, not the earlier read-back again.
+- Replies that are not an answer ("the call did not connect", "they gave no number", "when will I be paid?") get a real answer, never a dead end.
 - Numbers are read back in groups of three, and nothing is saved before the farmer says yes.
 - If the answer is wrong, Sunwai asks again only for the wrong part.
 - Unclear audio is never guessed. Sunwai asks the farmer to send it again.
@@ -105,5 +113,5 @@ Voice design choices:
 - A November 2025 government announcement asks farmers to report through the Crop Insurance app with geotagged photos. Sunwai guides the helpline call; it does not file in that app.
 - Photos are saved as sent. Nothing checks what a photo shows; the insurer's surveyor does that.
 - Sunwai does not place the helpline call or file anything with the insurer. The farmer makes the call and speaks the complaint number.
-- Conversations are kept in memory and are cleared when the server restarts.
+- Conversations are saved to one file in a Docker volume, not a database. They survive a restart; `docker compose down -v` clears them. A returning farmer is recognised by the browser, not by a login. On WhatsApp it would be the phone number.
 - Marathi wording needs a check by a native speaker.

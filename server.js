@@ -14,8 +14,29 @@ const MAX_BODY = 3 * 1024 * 1024;
 const MAX_SESSIONS = 1000;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml' };
 
-// Conversations live in memory. This is a prototype: a restart clears them.
+// Conversations live in memory and are also written to one file, so a farmer who comes
+// back after a restart still finds the photos and the case file. No database needed.
+const DATA_FILE = path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'sessions.json');
 const sessions = new Map();
+try {
+  JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')).forEach((s) => sessions.set(s.id, s));
+} catch (err) { /* first start, or nothing saved yet */ }
+let saveTimer = null;
+let saveFailed = false;
+function save() {
+  if (saveTimer || saveFailed) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    try {
+      fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+      fs.writeFileSync(`${DATA_FILE}.tmp`, JSON.stringify([...sessions.values()]));
+      fs.renameSync(`${DATA_FILE}.tmp`, DATA_FILE);
+    } catch (err) {
+      saveFailed = true; // read-only disk: carry on in memory
+      console.log(`Could not save conversations to disk (${err.code}). They are kept in memory only.`);
+    }
+  }, 300);
+}
 function openSession(id) {
   if (sessions.has(id)) return sessions.get(id);
   if (sessions.size >= MAX_SESSIONS) sessions.delete(sessions.keys().next().value);
@@ -62,9 +83,13 @@ const routes = {
   'GET /health': (req, res) => send(res, 200, { ok: true }),
   'GET /api/config': (req, res) => send(res, 200, { features: optional.features() }),
 
-  'POST /api/session': (req, res) => {
-    const s = openSession(crypto.randomUUID());
-    send(res, 200, Object.assign({ id: s.id }, engine.handle(s, { type: 'start' })));
+  // A new visitor starts fresh. A returning one (the browser remembers its id) carries on.
+  'POST /api/session': async (req, res) => {
+    const body = JSON.parse((await readBody(req)).toString('utf8') || '{}');
+    const back = typeof body.id === 'string' && sessions.get(body.id);
+    const s = back || openSession(crypto.randomUUID());
+    save();
+    send(res, 200, Object.assign({ id: s.id }, engine.handle(s, { type: back ? 'resume' : 'start' })));
   },
 
   'POST /api/message': async (req, res) => {
@@ -73,7 +98,9 @@ const routes = {
     if (!s) return send(res, 404, { error: 'Session not found. Reload the page.' });
     const input = cleanInput(body);
     if (!input) return send(res, 400, { error: 'Bad input' });
-    return send(res, 200, engine.handle(s, input));
+    const result = engine.handle(s, input);
+    save();
+    return send(res, 200, result);
   },
 
   // Optional: speech-to-text through Sarvam AI. Without the key it answers "key not set".
@@ -94,6 +121,7 @@ const routes = {
     try {
       const input = isNew ? { type: 'start' } : await optional.whatsappInput(form, s.lang);
       replies = engine.handle(s, input).replies;
+      save();
     } catch (err) {
       replies = [{ text: err.code === 'KEY_NOT_SET' ? `Voice notes on WhatsApp need a key. ${err.message}. Please type instead.` : 'Something went wrong. Please send it again.' }];
     }

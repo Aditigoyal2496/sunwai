@@ -10,6 +10,7 @@ const HOUR = 3600000;
 const PHOTO = { type: 'photo', image: 'data:image/jpeg;base64,AAAA' };
 const PIN = { type: 'location', lat: 26.9, lng: 75.8 };
 
+const urls = (result) => result.replies.flatMap((r) => (r.links || []).map((l) => l.url));
 function chat(lines, start = NOW) {
   const s = engine.newSession('t1', start);
   let last = engine.handle(s, { type: 'start' }, start);
@@ -76,7 +77,8 @@ test('full flow in Hindi: damage, insurance, policy, proof, call script and case
   run('मेरा शिकायत नंबर 3 0 2 1 8 8 4 5 है');
   const end = run('हाँ');
   assert.equal(s.c.complaintNo, '30218845');
-  assert.equal(end.replies[1].link, '/case/t1');
+  assert.ok(urls(end).includes('/case/t1'));
+  assert.ok(end.replies.every((r) => r.text), 'no reply is a bare link');
   assert.equal(end.state.hoursLeft, null);
   const html = pages.caseFile(s);
   assert.match(html, /302 188 45/);
@@ -108,7 +110,7 @@ test('no insurance: still saves a damage record, with no deadline', () => {
   assert.match(mid.text, /still save a record.*send 2 or 3 photos/);
   const { s, last, text } = chat([...START, 'no', ...PROOF]);
   assert.match(text, /no claim to file/);
-  assert.ok(last.replies.some((r) => r.link === '/case/t1'));
+  assert.ok(urls(last).includes('/case/t1'));
   assert.equal(last.state.hoursLeft, null);
   assert.match(pages.caseFile(s), /Crop damage record/);
   const found = engine.handle(s, { type: 'text', text: 'I found it, 457219' }, NOW);
@@ -207,4 +209,67 @@ test('two kinds of damage are combined, each with its own 72 hours', () => {
 test('"no, it was flooding" corrects the cause instead of adding a second one', () => {
   const { s } = chat(['English', 'hail last night', 'no, the field flooded']);
   assert.deepEqual(s.c.incidents.map((i) => i.type), ['flood']);
+});
+
+test('district at the end of a sentence is heard, and "yes" is never taken as a fact', () => {
+  const d = nlu.details('मेरा नाम सीता देवी है, गेहूं की फसल है, जिला भरतपुर');
+  assert.deepEqual([d.name, d.crop, d.district], ['सीता', 'गेहूं', 'भरतपुर']);
+  assert.equal(nlu.details('भरतपुर जिला है').district, 'भरतपुर');
+  const { s } = chat(['Hindi', 'कल रात ओले पड़े', 'हाँ', 'हाँ', '457219', 'हाँ', 'मेरा नाम सीता है, गेहूं', 'हाँ']);
+  assert.equal(s.person.district, undefined);
+});
+
+test('a farmer who comes back gets the file again, and can ask for the photos by voice', () => {
+  const { s } = chat(['Hindi', 'कल रात ओले पड़े', 'हाँ', 'हाँ']);
+  const back = engine.handle(s, { type: 'resume' }, NOW + 2 * nlu.H);
+  assert.match(back.replies[0].text, /स्वागत/);
+  assert.ok(urls(back).includes(`/case/${s.id}`));
+  const ask = engine.handle(s, { type: 'text', text: 'मेरी फोटो दिखाओ' }, NOW + 2 * nlu.H);
+  assert.ok(urls(ask).includes(`/case/${s.id}`));
+  assert.equal(nlu.wantsFile('फोटो भेज दी'), false);
+});
+
+test('after the case file, Sunwai points to the official app and website', () => {
+  const { s } = chat(['Hindi', 'कल रात ओले पड़े', 'हाँ', 'हाँ', '457219', 'हाँ', 'मेरा नाम सीता है, गेहूं, जिला भरतपुर', 'हाँ', 'आधा खेत']);
+  engine.handle(s, { type: 'photo', image: 'x' }, NOW); engine.handle(s, { type: 'photo', image: 'x' }, NOW);
+  engine.handle(s, { type: 'location', lat: 27, lng: 77 }, NOW);
+  engine.handle(s, { type: 'text', text: '30218845' }, NOW);
+  const end = engine.handle(s, { type: 'text', text: 'हाँ' }, NOW);
+  const links = urls(end);
+  assert.ok(links.some((l) => l.includes('pmfby.gov.in')) && links.some((l) => l.includes('play.google.com')));
+});
+
+test('"it also rained today" asks one question and never overwrites or repeats the hail report', () => {
+  const rain = chat(['Hindi', 'कल रात ओले पड़े', 'आज थोड़ी बारिश भी हो गई']);
+  assert.equal(rain.s.c.incidents.length, 1);
+  assert.equal(rain.s.c.incidents[0].when.dayOffset, 1); // still last night, not today
+  assert.match(rain.text, /क्या बारिश से खेत में पानी भर गया/);
+  assert.doesNotMatch(rain.text, /मैंने ठीक समझा/); // the read-back is not said again
+  // "No, it did not flood": the hail report stands and the conversation moves on.
+  const no = chat(['Hindi', 'कल रात ओले पड़े', 'आज थोड़ी बारिश भी हो गई', 'नहीं, पानी नहीं भरा']);
+  assert.deepEqual(no.s.c.incidents.map((i) => i.type), ['hail']);
+  assert.equal(no.s.step, 'insurance');
+  assert.match(no.text, /कल रात ओले से नुकसान.*फसल बीमा/s);
+  // "Yes, the field flooded": flooding is added, dated today, and both are read back once.
+  const yes = chat(['Hindi', 'कल रात ओले पड़े', 'आज थोड़ी बारिश भी हो गई', 'हाँ, खेत में पानी भर गया']);
+  assert.deepEqual(yes.s.c.incidents.map((i) => [i.type, i.when.dayOffset]), [['hail', 1], ['flood', 0]]);
+  assert.equal(yes.s.step, 'damage_confirm');
+  assert.equal(chat(['Hindi', 'कल रात ओले पड़े', 'आज बारिश भी हुई', 'हाँ']).s.step, 'rain_confirm');
+  assert.deepEqual(chat(['Hindi', 'कल रात ओले पड़े', 'आज बारिश भी हुई', 'कटी हुई फसल भीग गई']).s.c.incidents.map((i) => i.type), ['hail', 'postharvest']);
+});
+
+test('real-life replies get a real answer, not a dead end', () => {
+  const D = ['Hindi', 'कल रात ओले पड़े', 'हाँ'];
+  const bank = chat([...D, 'शायद बैंक वालों ने करवाया था']);
+  assert.equal(bank.s.insured, 'unsure');
+  assert.equal(bank.s.step, 'photos');
+  const names = chat([...D, 'हाँ', '457219', 'हाँ', 'सीता देवी', 'गेहूं', 'भरतपुर']);
+  assert.deepEqual(names.s.person, { name: 'सीता देवी', crop: 'गेहूं', district: 'भरतपुर' });
+  const call = [...D, 'हाँ', '457219', 'हाँ', 'मेरा नाम सीता है, गेहूं, जिला भरतपुर', 'हाँ', 'आधा खेत', PHOTO, PHOTO, PIN];
+  assert.match(chat([...call, 'फोन नहीं लगा']).text, /फिर कोशिश कीजिए/);
+  assert.match(chat([...call, 'उन्होंने नंबर नहीं दिया']).text, /मेरा शिकायत नंबर क्या है/);
+  assert.match(chat([...call, 'बाद में बताऊंगी']).text, /जब भी शिकायत नंबर मिले/);
+  const paid = chat([...call, '30218845', 'हाँ', 'पैसा कब मिलेगा']);
+  assert.match(paid.text, /वादा कभी नहीं करती/);
+  assert.equal(paid.s.c.status, 'reported');
 });
